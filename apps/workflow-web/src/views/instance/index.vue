@@ -34,7 +34,7 @@ import { batchUrge } from '#/api/flowTask';
 import type { FlowInstanceVO, FlowTimelineVO } from '#/api/models';
 import { $t } from '#/locales';
 import { createLogger } from '@ydsz-core/shared/utils';
-import FlowDiagramViewer from './components/FlowDiagramViewer.vue';
+import FlowDiagramViewer from './components/flow-diagram-viewer';
 
 const logger = createLogger('workflow-instance');
 import InstanceForm from './instance-form.vue';

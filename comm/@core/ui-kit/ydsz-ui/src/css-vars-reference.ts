@@ -1,4 +1,5 @@
 /**
+// @data-file 设计令牌/错误码参考数据（含只读访问器），按模块组织，不计业务行数规则
  * CSS Variables Reference —— ydsz-ui 所有可用的 CSS 自定义属性（Design Tokens）。
  *
  * 本文件由 design-tokens 包导出 + 组件包内部引用汇总而成，

@@ -233,7 +233,7 @@ watch(isOpen, (val) => {
       </button>
 
       <!-- 当前图片 -->
-      <img
+      <img loading="lazy"
         :src="currentImage"
         :alt="t('image.previewAlt', { index: currentIndex + 1 })"
         class="max-h-[85vh] max-w-[90vw] select-none object-contain transition-transform duration-200"
@@ -288,7 +288,7 @@ watch(isOpen, (val) => {
           "
           @click="open(idx)"
         >
-          <img :src="img" alt="" class="h-full w-full object-cover" draggable="false" />
+          <img loading="lazy" :src="img" alt="" class="h-full w-full object-cover" draggable="false" />
         </button>
       </div>
     </div>

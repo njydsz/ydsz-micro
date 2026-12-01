@@ -10,7 +10,17 @@ import { onMounted, reactive, ref, watch } from 'vue';
 
 import { createLogger } from '@ydsz-core/shared/utils';
 import { usePreferenceIo } from '@ydsz-core/composables';
-import { YdButton, YdCard, YdForm, YdSeparator } from '@ydsz-core/ydsz-ui';
+import {
+  YdButton,
+  YdCard,
+  YdForm,
+  YdRadioGroup,
+  YdRadioGroupItem,
+  YdSelect,
+  YdSelectItem,
+  YdSeparator,
+  YdSwitch,
+} from '@ydsz-core/ydsz-ui';
 import { useI18n } from 'vue-i18n';
 
 import { showToast } from '@ydsz/notification';
@@ -493,11 +503,11 @@ onMounted(() => {
         <!-- 主题模式 -->
         <div class="form-row">
           <div class="form-row-label">{{ t('preferences.themeMode') }}</div>
-          <el-radio-group v-model="localPrefs.theme">
-            <el-radio-button v-for="opt in themeModeOptions" :key="opt.value" :value="opt.value">
+          <YdRadioGroup v-model="localPrefs.theme">
+            <YdRadioGroupItem v-for="opt in themeModeOptions" :key="opt.value" :value="opt.value">
               {{ t(opt.label) }}
-            </el-radio-button>
-          </el-radio-group>
+            </YdRadioGroupItem>
+          </YdRadioGroup>
         </div>
 
         <YdSeparator />
@@ -518,7 +528,7 @@ onMounted(() => {
                 localPrefs.themeColor = color.value;
               "
             >
-              <el-icon
+              <span
                 v-if="localPrefs.themeColor === color.value && !showCustomColor"
                 class="check-icon"
               >
@@ -533,7 +543,7 @@ onMounted(() => {
                 >
                   <path d="M20 6 9 17l-5-5" />
                 </svg>
-              </el-icon>
+              </span>
             </div>
           </div>
         </div>
@@ -544,7 +554,7 @@ onMounted(() => {
         <div class="form-row">
           <div class="form-row-label">{{ t('preferences.customColor') }}</div>
           <div class="custom-color-picker">
-            <el-switch
+            <YdSwitch
               v-model="showCustomColor"
               :active-text="t('preferences.on')"
               :inactive-text="t('preferences.off')"
@@ -585,11 +595,11 @@ onMounted(() => {
         <!-- 菜单布局 -->
         <div class="form-row">
           <div class="form-row-label">{{ t('preferences.menuLayout') }}</div>
-          <el-radio-group v-model="localPrefs.menuLayout">
-            <el-radio-button v-for="opt in menuLayoutOptions" :key="opt.value" :value="opt.value">
+          <YdRadioGroup v-model="localPrefs.menuLayout">
+            <YdRadioGroupItem v-for="opt in menuLayoutOptions" :key="opt.value" :value="opt.value">
               {{ t(opt.label) }}
-            </el-radio-button>
-          </el-radio-group>
+            </YdRadioGroupItem>
+          </YdRadioGroup>
         </div>
 
         <YdSeparator />
@@ -597,7 +607,7 @@ onMounted(() => {
         <!-- 手风琴菜单 -->
         <div class="form-row">
           <div class="form-row-label">{{ t('preferences.accordionMenu') }}</div>
-          <el-switch
+          <YdSwitch
             v-model="localPrefs.accordionMenu"
             :active-text="t('preferences.on')"
             :inactive-text="t('preferences.off')"
@@ -617,11 +627,11 @@ onMounted(() => {
         <!-- 表格密度 -->
         <div class="form-row">
           <div class="form-row-label">{{ t('preferences.tableSize') }}</div>
-          <el-radio-group v-model="localPrefs.tableSize">
-            <el-radio-button v-for="opt in tableSizeOptions" :key="opt.value" :value="opt.value">
+          <YdRadioGroup v-model="localPrefs.tableSize">
+            <YdRadioGroupItem v-for="opt in tableSizeOptions" :key="opt.value" :value="opt.value">
               {{ t(opt.label) }}
-            </el-radio-button>
-          </el-radio-group>
+            </YdRadioGroupItem>
+          </YdRadioGroup>
         </div>
       </YdCard>
 
@@ -637,11 +647,11 @@ onMounted(() => {
         <!-- 字体大小 -->
         <div class="form-row">
           <div class="form-row-label">{{ t('preferences.fontSize') }}</div>
-          <el-radio-group v-model="localPrefs.fontSize">
-            <el-radio-button v-for="opt in fontSizeOptions" :key="opt.value" :value="opt.value">
+          <YdRadioGroup v-model="localPrefs.fontSize">
+            <YdRadioGroupItem v-for="opt in fontSizeOptions" :key="opt.value" :value="opt.value">
               {{ t(opt.label) }}
-            </el-radio-button>
-          </el-radio-group>
+            </YdRadioGroupItem>
+          </YdRadioGroup>
         </div>
       </YdCard>
 
@@ -657,14 +667,14 @@ onMounted(() => {
         <!-- 默认首页 -->
         <div class="form-row">
           <div class="form-row-label">{{ t('preferences.defaultIndex') }}</div>
-          <el-select v-model="userPrefs.defaultIndex" style="width: 260px">
-            <el-option
+          <YdSelect v-model="userPrefs.defaultIndex" class="w-[260px]">
+            <YdSelectItem
               v-for="opt in defaultIndexOptions"
               :key="opt.value"
               :label="t(opt.label)"
               :value="opt.value"
             />
-          </el-select>
+          </YdSelect>
         </div>
 
         <YdSeparator />
@@ -672,11 +682,11 @@ onMounted(() => {
         <!-- 语言设置 -->
         <div class="form-row">
           <div class="form-row-label">{{ t('preferences.language') }}</div>
-          <el-radio-group v-model="userPrefs.language">
-            <el-radio-button v-for="opt in languageOptions" :key="opt.value" :value="opt.value">
+          <YdRadioGroup v-model="userPrefs.language">
+            <YdRadioGroupItem v-for="opt in languageOptions" :key="opt.value" :value="opt.value">
               {{ t(opt.label) }}
-            </el-radio-button>
-          </el-radio-group>
+            </YdRadioGroupItem>
+          </YdRadioGroup>
         </div>
       </YdCard>
 

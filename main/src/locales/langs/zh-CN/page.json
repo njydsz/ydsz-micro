@@ -165,6 +165,12 @@
     "errorMask": {
       "title": "应用加载失败",
       "hint": "已降级为整页访问，请稍后重试"
+    },
+    "versionUpdate": {
+      "title": "「{appName}」检测到新版本",
+      "description": "当前版本 {current}，最新版本 {latest}。点击「立即刷新」马上升级；关闭后将在下次切换时自动生效。",
+      "refresh": "立即刷新",
+      "deferredToast": "已记录，下次切换到「{appName}」时自动更新"
     }
   },
   "common": {

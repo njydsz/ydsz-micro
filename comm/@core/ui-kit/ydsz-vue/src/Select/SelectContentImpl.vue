@@ -57,6 +57,7 @@ export interface SelectContentImplProps extends PopperContentProps {
 import { computed, ref, watch, watchEffect } from 'vue';
 import { unrefElement } from '@vueuse/core';
 import { injectSelectRootContext } from './SelectRoot.vue';
+import { provideSelectContentContext } from './SelectContentContext';
 import SelectItemAlignedPosition from './SelectItemAlignedPosition.vue';
 import SelectPopperPosition from './SelectPopperPosition.vue';
 import { FocusScope } from '../FocusScope/index.ts';

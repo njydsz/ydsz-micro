@@ -132,4 +132,52 @@ describe('ToastProvider', () => {
     getGlobalToastState().dismiss(id);
     expect(queueSize()).toBe(0);
   });
+
+  it('渲染 action 按钮：点击执行回调并出队，且不触发 onClose', async () => {
+    const wrapper = await mountProvider();
+    const onClick = vi.fn();
+    const onClose = vi.fn();
+    getGlobalToastState().push({
+      title: '有新版本',
+      variant: 'info',
+      duration: 0,
+      action: { label: '立即刷新', onClick },
+      onClose,
+    });
+    await flushPromises();
+
+    const actionButton = wrapper.findAll('button').find((btn) => btn.text() === '立即刷新');
+    expect(actionButton).toBeDefined();
+
+    await actionButton!.trigger('click');
+    expect(onClick).toHaveBeenCalledTimes(1);
+    expect(queueSize()).toBe(0);
+    // action 路径由 onClick 自行处理，不再触发 onClose
+    expect(onClose).not.toHaveBeenCalled();
+    wrapper.unmount();
+  });
+
+  it('关闭按钮出队时触发 onClose（仅一次）', async () => {
+    const wrapper = await mountProvider();
+    const onClose = vi.fn();
+    getGlobalToastState().push({ title: '稍后生效', variant: 'info', duration: 0, onClose });
+    await flushPromises();
+
+    await wrapper.find('button').trigger('click');
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(queueSize()).toBe(0);
+    wrapper.unmount();
+  });
+
+  it('自动到期出队时触发 onClose', async () => {
+    const wrapper = await mountProvider();
+    const onClose = vi.fn();
+    getGlobalToastState().push({ title: '自动到期', variant: 'info', duration: 1000, onClose });
+    await flushPromises();
+
+    vi.advanceTimersByTime(1000);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(queueSize()).toBe(0);
+    wrapper.unmount();
+  });
 });

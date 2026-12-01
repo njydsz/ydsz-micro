@@ -43,7 +43,7 @@ import type { IframeSandboxInstance } from './iframe-sandbox';
  */
 export interface SandboxStrategy {
   /** 沙箱类型标识 */
-  readonly type: 'snapshot' | 'proxy' | 'iframe';
+  readonly type: 'snapshot' | 'proxy' | 'shadow' | 'iframe';
   /** 进入/重新挂载子应用（mount 前调用） */
   mount(): void;
   /** 子应用 unmount 后调用，清理本次挂载副作用 */
@@ -89,6 +89,34 @@ export class SnapshotSandboxStrategy implements SandboxStrategy {
   /** 获取内部 SandboxInstance（供需要直接访问 snapshot 的场景） */
   getSandboxInstance(): SandboxInstance | null {
     return this.sandbox;
+  }
+}
+
+/**
+ * Shadow DOM 沙箱适配器（v4.5 实验性）。
+ *
+ * 在快照沙箱之上叠加 Shadow Root 容器隔离（见 shadow-container.ts）：
+ * JS 副作用仍由快照清理；DOM / 样式由 shadow 树天然隔离。
+ */
+export class ShadowSandboxStrategy implements SandboxStrategy {
+  readonly type = 'shadow' as const;
+
+  private readonly inner = new SnapshotSandboxStrategy();
+
+  mount(): void {
+    this.inner.mount();
+  }
+
+  unmount(): void {
+    this.inner.unmount();
+  }
+
+  activate(): void {
+    this.inner.activate();
+  }
+
+  cleanup(): void {
+    this.inner.cleanup();
   }
 }
 
@@ -259,7 +287,7 @@ export class IframeSandboxStrategy implements SandboxStrategy {
  * @returns 统一的 SandboxStrategy 实例
  */
 export async function createSandboxStrategy(
-  type: 'snapshot' | 'proxy' | 'iframe',
+  type: 'snapshot' | 'proxy' | 'shadow' | 'iframe',
   appName: string,
   parentEl: HTMLElement,
   devUrl?: string,
@@ -267,6 +295,8 @@ export async function createSandboxStrategy(
   switch (type) {
     case 'snapshot':
       return new SnapshotSandboxStrategy();
+    case 'shadow':
+      return new ShadowSandboxStrategy();
     case 'proxy': {
       const { createProxySandbox } = await import('./proxy-sandbox');
       return new ProxySandboxStrategy(createProxySandbox(appName));

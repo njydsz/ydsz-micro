@@ -31,9 +31,13 @@ import type { ManagerRegistry } from './manager-registry';
 import type { Manifest } from './loader';
 import type { KeepAliveConfig } from './scheduler';
 
+import { clearManifestCache } from './loader';
+import { getSandboxDiagnostics } from './sandbox';
+
 import { createLogger } from '@ydsz-core/shared/utils';
 
 import { createGlobalStateAPI } from './global-state';
+import { enableGlobalStateCrossTabSync } from './global-state-sync';
 import {
   clearRegistryCache,
   getStaticRegistry,
@@ -106,6 +110,8 @@ export function createKernel(): MicroRuntime & { _stop: () => Promise<void> } {
 
   // ==================== 全局通信 ====================
   const globalStateAPI = createGlobalStateAPI();
+  // v4.5 P1-02: 跨标签页同步（BroadcastChannel + storage 回退，防回环内置）
+  enableGlobalStateCrossTabSync(globalStateAPI);
   const lifecycleHooks = createLifecycleHookRegistry();
 
   // ==================== 构建闭包状态访问器 ====================
@@ -329,11 +335,67 @@ export function createKernel(): MicroRuntime & { _stop: () => Promise<void> } {
     navigateTo(path: string) {
       window.history.pushState(null, '', path);
     },
+
+    /**
+     * 跨应用导航：按子应用名 + 子路径拼接后跳转（ADR-011）。
+     *
+     * 与 `navigateTo` 的区别：调用方无需知道 basename / activeRule 拼写，
+     * 由内核从注册表解析；未知应用返回结构化失败原因。
+     *
+     * @param appName - 目标子应用名
+     * @param subPath - 子应用内路径（如 '/list?id=1'），空串表示应用首页
+     * @param options - replace 使用 replaceState
+     * @returns 导航结果（unknown-app 表示未注册）
+     * @since 4.5.0
+     */
+    navigateToApp(
+      appName: string,
+      subPath = '',
+      options: { replace?: boolean } = {},
+    ): { ok: boolean; reason?: string } {
+      const instance = getAppInstance(appName);
+      if (!instance) return { ok: false, reason: 'unknown-app' };
+
+      const base = typeof instance.config.activeRule === 'string' ? instance.config.activeRule : '/';
+      const normalizedSub = `${subPath}`.replace(/\/+/g, '/');
+      let target = base.endsWith('/') ? base.slice(0, -1) : base;
+      if (normalizedSub) {
+        target += normalizedSub.startsWith('/') ? normalizedSub : `/${normalizedSub}`;
+      }
+      if (!target) target = '/';
+
+      if (options.replace) window.history.replaceState(null, '', target);
+      else window.history.pushState(null, '', target);
+      return { ok: true };
+    },
     /** 注册生命周期钩子（beforeMount / afterMount / beforeUnmount / afterUnmount） */
     addLifecycleHook: lifecycleHooks.add,
     /** 获取当前激活的应用名（无激活返回 null） */
     getActiveAppName() {
       return activeAppName;
+    },
+
+    /**
+     * 清理 loader 的 manifest / 模块加载缓存。
+     *
+     * 供版本更新提示「立即刷新」与延迟生效策略使用：
+     * 清缓存后卸载目标子应用，再触发路由激活即可拉取新 manifest 与新构建产物。
+     *
+     * @since 4.5.0
+     */
+    clearManifestCache() {
+      clearManifestCache();
+    },
+
+    /**
+     * 沙箱副作用诊断快照（活跃沙箱 / 监听器 / 定时器计数）。
+     *
+     * 供 DevTools 面板与 E2E 断言「卸载后无残留副作用」。
+     *
+     * @since 4.5.0
+     */
+    getSandboxDiagnostics() {
+      return getSandboxDiagnostics();
     },
 
     // ==================== 跨应用通信 ====================

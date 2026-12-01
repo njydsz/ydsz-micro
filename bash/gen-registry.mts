@@ -20,6 +20,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -66,7 +67,11 @@ if (!MICRO_APPS || !Array.isArray(MICRO_APPS) || MICRO_APPS.length === 0) {
 // ==================== 生成 JSON ====================
 
 const now = new Date().toISOString();
-const registry = {
+// ==================== 完整性摘要（v4.5 P2-01） ====================
+//
+// 对除 integrity 外的完整注册表内容计算 SHA-256，随文件一起发布；
+// 宿主加载远程注册表时用同一算法复算并比对，投毒/漂移即报警。
+const registryBase = {
   version: now,
   generatedBy: 'gen-registry.mjs',
   apps: MICRO_APPS.map((app) => ({
@@ -84,6 +89,9 @@ const registry = {
   })),
 };
 
+const digest = createHash('sha256').update(JSON.stringify(registryBase)).digest('base64');
+const registry = { ...registryBase, integrity: `sha256-${digest}` };
+
 // ==================== 写入文件 ====================
 
 const outputDir = path.dirname(outputPath);
@@ -94,4 +102,5 @@ console.info(`[GenRegistry] ✅ registry.json 已生成`);
 console.info(`  路径: ${outputPath}`);
 console.info(`  版本: ${now}`);
 console.info(`  应用数: ${registry.apps.length}`);
+console.info(`  完整性: ${registry.integrity}`);
 console.info(`  应用列表: ${registry.apps.map((a) => a.name).join(', ')}`);

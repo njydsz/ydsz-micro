@@ -106,6 +106,19 @@ export type { PageCachePolicy, PageCacheRecord, ScrollPosition } from './page-ca
 export type { LoadOptions, LoadResult, Manifest, ManifestRoute } from './loader';
 // v4.2.1 L2: CSP nonce 配置（SRI 兼容）
 export { setCspNonce } from './loader';
+// v4.5 P2-02: 灰度指标闭环（失败率评估 / 回滚建议）
+export {
+  configureCanaryMetrics,
+  evaluateCanaryHealth,
+  recordCanaryOutcome,
+  recordCanaryResolution,
+  resetCanaryMetrics,
+} from './canary-metrics';
+export type {
+  CanaryHealthAction,
+  CanaryHealthDecision,
+  CanaryMetricsOptions,
+} from './canary-metrics';
 // v4.4.1 F3: mount props 契约校验（灰度场景旧版本子应用提前降级）
 export { verifyPropsContract } from './loader';
 // v4.1 P0-A1: 管理器注册表 + 统一生命周期工厂
@@ -149,6 +162,9 @@ export {
   resolveRegistry,
   setStaticRegistry,
 } from './registry-adapter';
+// v4.5 P2-01: 注册表完整性摘要与校验
+export { computeRegistryDigest, verifyRegistryIntegrity } from './registry-integrity';
+export type { RegistryIntegrityResult } from './registry-integrity';
 // v4.0 P1-2: 路由预测引擎（马尔可夫链转移概率模型）
 export { getRoutePredictor, resetRoutePredictor } from './route-predictor';
 export type { Prediction } from './route-predictor';
@@ -159,16 +175,24 @@ export {
   setupPreloadMetricsReporting,
 } from './preload-metrics';
 export type { PreloadMetricsSnapshot } from './preload-metrics';
-export { enterSandbox, exitSandbox } from './sandbox';
-export type { SandboxInstance } from './sandbox';
+export { enterSandbox, exitSandbox, getSandboxDiagnostics } from './sandbox';
+export type { SandboxDiagnostics, SandboxInstance } from './sandbox';
 // v4.0 P3-1: 沙箱策略统一接口（snapshot / proxy / iframe 三模式抽象）
 export {
   createSandboxStrategy,
   IframeSandboxStrategy,
   ProxySandboxStrategy,
+  ShadowSandboxStrategy,
   SnapshotSandboxStrategy,
 } from './sandbox-strategy';
 export type { SandboxStrategy } from './sandbox-strategy';
+// v4.5 P1-04: Shadow DOM 容器工具（实验性，ADR-010）
+export {
+  adoptSubAppStyles,
+  ensureShadowHost,
+  removeShadowHost,
+  SHADOW_HOST_ATTR,
+} from './shadow-container';
 export {
   bindSchedulerContext,
   configureKeepAlive,
@@ -202,10 +226,26 @@ export {
   type RequestOf,
   type ResponseOf,
   type TypedHandlerRegistrar,
+  type TypedRequestOptions,
   type TypedSender,
   registerTypedHandler,
   sendTypedRequest,
 } from './message-contract';
+// v4.5 P1-03: 通信指标采集（计数 + 可插拔上报）
+export {
+  getMessageMetrics,
+  recordMessageMetric,
+  resetMessageMetrics,
+  setMessageMetricsReporter,
+} from './message-metrics';
+export type {
+  MessageMetricEvent,
+  MessageMetricsReporter,
+  MessageMetricsSnapshot,
+} from './message-metrics';
+// v4.5 P1-02: globalState 跨标签页同步（BroadcastChannel + storage 回退）
+export { enableGlobalStateCrossTabSync } from './global-state-sync';
+export type { GlobalStateSyncOptions } from './global-state-sync';
 // v4.3.2: 子应用级性能归因（解决 Web Vitals 全局无法归属到子应用的问题）
 export {
   AppPerformanceTracker,

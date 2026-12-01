@@ -119,6 +119,7 @@ function onPanelKeydown(e: KeyboardEvent): void {
                     <span class="kh-item-desc">{{ item.description || '（未描述）' }}</span>
                     <kbd class="kh-kbd" :title="item.combo">
                       <kbd
+                        <!-- @index-key 只读展示列表，无稳定唯一标识，索引即元素身份 -->
                         v-for="(part, idx) in item.displayText.split(' + ')"
                         :key="idx"
                         class="kh-kbd-part"

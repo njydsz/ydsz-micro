@@ -8,7 +8,7 @@
  * @since 3.0.0
  */
 
-import type { MicroAppConfig, MountProps } from './types-app-config';
+import type { MicroAppConfig, MountProps, SandboxType } from './types-app-config';
 
 /** 子应用生命周期导出（ESM entry 必须导出 mount/unmount） */
 export interface LifecycleExports {
@@ -114,8 +114,8 @@ export interface MicroAppEntry {
   prodPath?: string;
   /** 子应用默认骨架屏类型 */
   skeletonType?: 'dashboard' | 'default' | 'detail' | 'form' | 'list';
-  /** 沙箱类型 */
-  sandbox?: 'iframe' | 'proxy' | 'snapshot';
+  /** 沙箱类型（与 SandboxType 单一事实源对齐） */
+  sandbox?: SandboxType;
   /**
    * 显式入口 URL（v3.7.0 新增）。
    *

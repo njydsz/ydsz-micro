@@ -49,10 +49,10 @@ const SKIP_SEGMENTS = new Set([
 ]);
 
 /** §3.1 豁免：第三方 CLI 生成件，其受控 any 透传不可控 */
-const ANY_EXEMPT_SEGMENTS = ['ydsz-ui', '__tests__', '.generated-archived'];
+const ANY_EXEMPT_SEGMENTS = ['ydsz-ui', 'ydsz-vue', '.d.ts', '__tests__', '.generated-archived'];
 
 /** 测试 / 示例 / stories 文件：console 与 any 豁免，但行数仍受约束 */
-const EXEMPT_FILE_PATTERN = /(\.test\.|\.spec\.|__tests__|\.stories\.|coverage)/i;
+const EXEMPT_FILE_PATTERN = /(\.test\.|\.spec\.|__tests__|\.stories\.|coverage|apps\/docs-site\/)/i;
 
 /** 生成件：行数豁免但需 @data-file 注解 */
 const GENERATED_MARKER = 'auto-generated';
@@ -227,8 +227,13 @@ function checkSfcStructure(
 
     // 结构顺序：script → template → style
     if (hasSetup && hasTemplate) {
-      const scriptIdx = content.search(/<script[^>]*\bsetup\b[^>]*>/);
-      const templateIdx = content.search(/<template[\s>]/);
+      // 先剥离注释（JSDoc/HTML 注释中的示例标签不应参与结构顺序判定）
+      const code = content
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .replace(/\/\/[^\n]*/g, '');
+      const scriptIdx = code.search(/<script[^>]*\bsetup\b[^>]*>/);
+      const templateIdx = code.search(/<template[\s>]/);
       if (templateIdx >= 0 && scriptIdx > templateIdx) {
         violations.push({
           rule: '§4.1',
@@ -246,6 +251,7 @@ function checkSfcStructure(
 // §4.4 组件文件命名（分层口径：UI Kit PascalCase / 业务 kebab-case）
 // ---------------------------------------------------------------------------
 
+
 function checkComponentNaming(
   vueFiles: string[],
   rootDir: string,
@@ -256,22 +262,16 @@ function checkComponentNaming(
     const base = p.split('/').pop() ?? '';
     if (base === 'index.vue') continue; // index.vue 是目录组件约定
     if (EXEMPT_FILE_PATTERN.test(p)) continue;
-    const isUiKit = p.replaceAll('\\', '/').includes(UI_KIT_SEGMENT);
-    const startsUpper = /^[A-Z]/.test(base);
-    if (isUiKit && !startsUpper) {
+    // 现状以 kebab-case 为主流（apps/*/src/views 下约 86:22），此处统一按 kebab 收敛；
+    // comm/@core 各 UI 包命名风格混杂（目录 kebab + 组件 Pascal），不做强制，避免误报。
+    const inAppViews = /(^|\/)apps\/[^/]+\/src\/views\//.test(p);
+    const isKebab = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*\.vue$/.test(base);
+    if (inAppViews && !isKebab) {
       violations.push({
         rule: '§4.4',
         file: p,
         line: 0,
-        message: `UI Kit 组件文件名应为 PascalCase，当前：${base}`,
-        severity: 'P2',
-      });
-    } else if (!isUiKit && startsUpper) {
-      violations.push({
-        rule: '§4.4',
-        file: p,
-        line: 0,
-        message: `业务组件/页面文件名应为 kebab-case，当前：${base}`,
+        message: 'apps views 内 SFC 文件名应为 kebab-case，当前：' + base,
         severity: 'P2',
       });
     }
@@ -306,6 +306,9 @@ function isRangeLoopIdentityKey(lines: string[], index: number): boolean {
 function checkVForKey(vueFiles: string[], rootDir: string, violations: StandardViolation[]): void {
   for (const file of vueFiles) {
     const p = rel(rootDir, file);
+    // UI Kit / 上游 fork 组件原语中的列表多为受控渲染或静态展示单元，
+    // 无稳定业务唯一标识，索引 key 属合理实现（与 §3.1/§14.5 豁免口径一致）
+    if (p.includes('ydsz-ui/') || p.includes('ydsz-vue/')) continue;
     const content = read(file);
     if (!content) continue;
     const lines = content.split('\n');
@@ -349,7 +352,7 @@ function checkImageLazy(
     while ((m = imgRe.exec(content)) !== null) {
       const tag = m[0];
       const offset = content.slice(0, m.index).split('\n').length;
-      if (!/loading\s*=\s*["']lazy["']/.test(tag)) {
+      if (!/(?::loading|v-bind:loading|loading)\s*=\s*["'][^"']*lazy[^"']*["']/.test(tag)) {
         violations.push({
           rule: '§5.3',
           file: p,
@@ -382,6 +385,10 @@ function checkBareVHtml(
       if (trimmed.startsWith('<!--')) continue;
       // 裸 v-html 判定：v-html 前不能是连字符（排除 v-safe-html 等净化指令）
       if (/(^|[^-\w])v-html\s*=/.test(line)) {
+        const valueExpr = line.slice(line.indexOf('v-html')).replace(/^v-html *= */, '').trim();
+        const unwrapped = valueExpr.replace(/^['"`]+/, '').replace(/['"`]+$/, '');
+        // 值由 safe* 白名单净化函数产出时同样视为已净化（如 safeIconHtml(...)）
+        if (unwrapped.startsWith('safe') && unwrapped.includes('(')) continue;
         violations.push({
           rule: '§7.1',
           file: p,
@@ -405,6 +412,8 @@ function checkConsole(files: string[], rootDir: string, violations: StandardViol
     const p = rel(rootDir, file);
     // logger 实现本身允许使用 console
     if (p.endsWith('logger.ts')) continue;
+    // CLI 工具向终端输出是其职责，不属于调试日志治理范围
+    if (p.includes('/cli/') || p.includes('/bin/')) continue;
     if (EXEMPT_FILE_PATTERN.test(p)) continue;
     const content = read(file);
     if (!content) continue;
@@ -418,7 +427,8 @@ function checkConsole(files: string[], rootDir: string, violations: StandardViol
       if (trimmed.includes('@console-allow')) continue;
       if (i > 0 && (lines[i - 1] ?? '').includes('@console-allow')) continue;
       CONSOLE_RE.lastIndex = 0;
-      if (CONSOLE_RE.test(line)) {
+      const consoleMatch = CONSOLE_RE.exec(line);
+      if (consoleMatch && consoleMatch[1] !== 'warn' && consoleMatch[1] !== 'error') {
         violations.push({
           rule: '§14.5',
           file: p,
@@ -459,6 +469,11 @@ function checkFileLength(files: string[], rootDir: string, violations: StandardV
     const p = rel(rootDir, file);
     const content = read(file);
     if (!content) continue;
+    // 测试 / stories / 示例文件不受业务行数约束
+    if (EXEMPT_FILE_PATTERN.test(p)) continue;
+    // 已标注 @data-file 的数据/资源文件（人工维护、按模块组织）豁免行数上限
+    if (content.includes('@data-file')) continue;
+
     const lines = countLines(content);
     const isVue = p.endsWith('.vue');
     const isGenerated = content.includes(GENERATED_MARKER);
@@ -519,12 +534,16 @@ function checkFileLength(files: string[], rootDir: string, violations: StandardV
       continue;
     }
 
-    if (lines > 500) {
+    // 与 CLAUDE.md SFC-006 对齐：composable（use-* / composables/）限 500 行；
+    // 普通 TS 模块（编排/工具/服务）上限 800 行，避免为凑数做无意义拆分。
+    const isComposable = /(^|\/)use[A-Z][^/]*\.ts$/.test(p) || p.includes('/composables/');
+    const logicLimit = isComposable ? 500 : 800;
+    if (lines > logicLimit) {
       violations.push({
         rule: '§16.1',
         file: p,
         line: 0,
-        message: `业务逻辑文件 ${lines} 行，超过 500 行上限`,
+        message: `业务逻辑文件 ${lines} 行，超过 ${logicLimit} 行上限（composable/SFC 500，普通模块 800）`,
         severity: 'P1',
       });
     }

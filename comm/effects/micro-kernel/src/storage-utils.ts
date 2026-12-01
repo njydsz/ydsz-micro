@@ -16,6 +16,7 @@
  * | version-cache | version-manager | 子应用版本信息缓存 |
  * | registry-cache | registry-adapter | 远程注册表缓存 |
  * | error-locale | error-boundary | 用户语言偏好 |
+ * | deferred-version | use-version-update | 待生效的子应用版本刷新标记 |
  *
  * @path comm/effects/micro-kernel/src/storage-utils.ts
  * @author ydsz-team
@@ -42,6 +43,8 @@ export const STORAGE_KEYS = {
   /** 保持与旧版 version-manager 一致的 key，避免数据迁移 */
   VERSION_CACHE: `${NAMESPACE_PREFIX}versions`,
   REGISTRY_CACHE: `${NAMESPACE_PREFIX}registry-cache`,
+  /** 版本更新延迟生效标记：appName → 目标版本号 */
+  DEFERRED_VERSION: `${NAMESPACE_PREFIX}deferred-version`,
 } as const;
 
 /** storage key 类型 */

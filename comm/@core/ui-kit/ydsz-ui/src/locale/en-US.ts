@@ -1,4 +1,5 @@
 /**
+// @data-file 组件内置文案资源（纯数据文件，不计入行数规则）
  * ydsz-ui 组件内置英文文案（en-US）。
  *
  * 与 zh-CN.ts 保持键名一一对应；支持 {placeholder} 插值。

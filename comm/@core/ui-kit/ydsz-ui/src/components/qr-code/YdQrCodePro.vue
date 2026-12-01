@@ -262,7 +262,7 @@ function handleRendered(): void {
             height: `${logoWrapperSize}px`,
           }"
         >
-          <img
+          <img loading="lazy"
             v-if="logoUrl"
             :src="logoUrl"
             alt="logo"

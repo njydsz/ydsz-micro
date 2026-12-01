@@ -32,7 +32,7 @@ import { showToast } from '@ydsz/notification';
 import { execute, getCheckpoint, validate } from '#/api/dag';
 import type { DagCheckpoint } from '#/api/models';
 
-import WorkflowDesigner from './components/WorkflowDesigner.vue';
+import WorkflowDesigner from './components/workflow-designer';
 
 defineOptions({ name: 'DagManagement' });
 

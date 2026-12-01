@@ -35,9 +35,6 @@ function err(msg: string) {
 function warn(msg: string) {
   console.log(`  ! ${msg}`);
 }
-function info(msg: string) {
-  console.log(`  · ${msg}`);
-}
 
 /**
  * 执行命令并返回结果（不抛出异常）

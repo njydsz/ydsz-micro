@@ -36,6 +36,7 @@ import {
   createVersionManager,
 } from './kernel-managers';
 import { clearManifestCache } from './loader';
+import { createGlobalStateSyncManager } from './global-state-sync';
 import {
   bindSchedulerContext,
   createSchedulerContext,
@@ -124,6 +125,7 @@ export function createStopFunction(ctx: ShutdownContext) {
     ctx.registry.register(createCanaryManager());
     ctx.registry.register(createRoutePredictorManager());
     ctx.registry.register(createMessageBrokerManager());
+    ctx.registry.register(createGlobalStateSyncManager());
     ctx.registry.register(createPerformanceManager());
     ctx.registry.register(createSpeculationRulesManager());
     ctx.registry.register(createErrorBoundaryManager());

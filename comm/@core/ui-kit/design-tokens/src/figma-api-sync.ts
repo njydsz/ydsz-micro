@@ -157,6 +157,17 @@ function hslToRgba(hsl: RawColorComponents): { b: number; g: number; r: number }
   };
 }
 
+/** rem/px 字符串或数值 → 像素数值（rem 按 16px 基准换算） */
+function toPx(value: string | number): number {
+  if (typeof value === 'number') return value;
+  return Number.parseFloat(value.replace('rem', '').replace('px', '')) * 16;
+}
+
+/** ms 数值或字符串 → 毫秒数值 */
+function toMs(value: string | number): number {
+  if (typeof value === 'number') return value;
+  return Number.parseFloat(value.replace('ms', ''));
+}
 /** 构建 Figma Variable 数据 */
 export function buildFigmaVariablesPayload(): {
   collections: Array<{ name: string; modes: Array<{ name: string }> }>;
@@ -187,13 +198,16 @@ export function buildFigmaVariablesPayload(): {
 
   for (const group of colorGroups) {
     for (const shade of COLOR_SHADES) {
-      const color = group.raw[shade];
+      // 与 figma-sync.ts 的 buildColorScale 保持同一套亮度映射，避免色阶与 HEX 导出不一致
+      const lAdjust = shade <= 300 ? ((300 - shade) / 300) * 40 : 0;
+      const lReduce = shade >= 500 ? ((shade - 500) / 200) * 25 : 0;
+      const l = Math.min(97, Math.max(20, group.raw.l + lAdjust - lReduce));
       variables.push({
         collectionId: 'collection-1',
         name: `color/${group.prefix}/${shade}`,
         resolvedType: 'COLOR',
         valuesByMode: {
-          default: hslToRgba(color),
+          default: hslToRgba({ h: group.raw.h, s: group.raw.s, l }),
         },
       });
     }
@@ -205,7 +219,7 @@ export function buildFigmaVariablesPayload(): {
       collectionId: 'collection-1',
       name: `spacing/${key}`,
       resolvedType: 'FLOAT',
-      valuesByMode: { default: Number.parseFloat(value.replace('px', '')) },
+      valuesByMode: { default: toPx(value) },
     });
   }
 
@@ -225,7 +239,7 @@ export function buildFigmaVariablesPayload(): {
       collectionId: 'collection-1',
       name: `duration/${key}`,
       resolvedType: 'FLOAT',
-      valuesByMode: { default: Number.parseFloat(value.replace('ms', '')) },
+      valuesByMode: { default: toMs(value) },
     });
   }
 

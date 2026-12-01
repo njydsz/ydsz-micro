@@ -246,6 +246,7 @@ async function handleAnalyze() {
 
         <!-- 批量结果列表 -->
         <div v-else-if="mode === 'batch' && batchResults.length > 0" class="space-y-4">
+          <!-- @index-key 只读展示列表，无稳定唯一标识，索引即元素身份 -->
           <YdCard v-for="(item, idx) in batchResults" :key="idx" class="batch-result-card">
             <YdCardHeader>
               <span class="text-sm font-medium">{{

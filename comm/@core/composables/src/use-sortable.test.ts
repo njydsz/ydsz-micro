@@ -15,7 +15,7 @@
  * @since 26.10.06
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // ---- Mock sortablejs 动态 import ----
 const mockCreate = vi.fn();
@@ -46,6 +46,11 @@ vi.mock('@vueuse/core', async () => {
 const { useSortable } = await import('./use-sortable');
 
 describe('useSortable', () => {
+  beforeEach(() => {
+    mockCreate.mockClear();
+    mockDestroy.mockClear();
+  });
+
   it('返回包含 initializeSortable 方法的对象', () => {
     const el = document.createElement('div');
     const result = useSortable(el);

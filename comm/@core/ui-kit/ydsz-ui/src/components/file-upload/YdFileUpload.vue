@@ -379,7 +379,7 @@ const pictureCardDropClass = computed(() =>
         role="listitem"
       >
         <!-- 缩略图 -->
-        <img
+        <img loading="lazy"
           v-if="getThumbnailUrl(item)"
           :alt="item.name"
           class="h-full w-full object-cover"
@@ -473,7 +473,7 @@ const pictureCardDropClass = computed(() =>
         @click="previewVisible = false"
       >
         <div class="relative max-h-[90vh] max-w-[90vw] overflow-hidden rounded-lg" @click.stop>
-          <img
+          <img loading="lazy"
             v-if="getThumbnailUrl(previewFile)"
             :alt="previewFile.name"
             class="max-h-[90vh] max-w-[90vw] object-contain"

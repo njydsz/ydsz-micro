@@ -106,7 +106,7 @@ export function createStartRouterSync(
       return null;
     }
 
-    function handleRouteChange(): void {
+    async function handleRouteChange(): Promise<void> {
       const path = resolveRoutePath();
 
       const app = findMatchingApp(path);
@@ -120,8 +120,8 @@ export function createStartRouterSync(
           return;
         }
 
-        // P1-3: 路由激活阶段权限守卫
-        if (options?.onRouteActivate && !options.onRouteActivate(app.name)) {
+        // P1-3: 路由激活阶段权限守卫（支持异步：离开确认 / 延迟版本生效）
+        if (options?.onRouteActivate && !(await options.onRouteActivate(app.name))) {
           logger.warn(`Route activation blocked by guard for "${app.name}"`);
           return;
         }

@@ -23,7 +23,7 @@ import { showToast } from '@ydsz/notification';
 import { parse, preview, validate } from '#/api/ruleDsl';
 import { formatJsonResult } from '#/utils/format';
 
-import DslEditor from './components/DslEditor.vue';
+import DslEditor from './components/dsl-editor';
 
 const { t } = useI18n();
 

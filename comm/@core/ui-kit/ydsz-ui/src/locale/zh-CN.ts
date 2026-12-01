@@ -1,4 +1,5 @@
 /**
+// @data-file 组件内置文案资源（纯数据文件，不计入行数规则）
  * ydsz-ui 组件内置中文文案（zh-CN）。
  *
  * 按组件命名空间分区：table、form、dialog、upload、pagination、

@@ -86,6 +86,9 @@ jobs:
       - name: 国际化 key 一致性校验
         run: pnpm check:i18n
 
+      - name: 注册表与 README 一致性校验
+        run: pnpm check:registry-docs
+
       - name: importmap 版本锁与 vendor 产物一致性校验
         run: pnpm sync:shared-deps:check
 

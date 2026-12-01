@@ -19,7 +19,7 @@ const hoverState = ref(false);
       target="_blank"
       rel="noreferrer noopener"
     >
-      <img
+      <img loading="lazy"
         class="block h-[45px] w-[45px] rounded-full"
         src="https://pbs.twimg.com/profile_images/1337055608613253126/r_eiMp2H_400x400.png"
         alt="Radix UI"
@@ -34,7 +34,7 @@ const hoverState = ref(false);
         >
           <div>
             <div class="flex flex-col gap-[7px]">
-              <img
+              <img loading="lazy"
                 class="block h-[60px] w-[60px] rounded-full"
                 src="https://pbs.twimg.com/profile_images/1337055608613253126/r_eiMp2H_400x400.png"
                 alt="Radix UI"

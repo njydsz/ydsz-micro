@@ -16,7 +16,7 @@ function createWrapper(initialState: boolean) {
 }
 
 describe('useBodyScrollLock', () => {
-  vi.mock('../ConfigProvider/ConfigProvider.vue', async () => {
+  vi.mock('../ConfigProvider/ConfigProviderContext', async () => {
     return {
       injectConfigProviderContext: () => {
         return {

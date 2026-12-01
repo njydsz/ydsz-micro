@@ -12,8 +12,15 @@
  */
 import type { microRuntime } from '#/setup/micro-runtime';
 
-import { enableMicroDevTools, getCanaryManager } from '@ydsz/micro-kernel';
-import { setupMonitor } from '@ydsz/monitor';
+import {
+  enableMicroDevTools,
+  evaluateCanaryHealth,
+  getCanaryManager,
+  recordCanaryOutcome,
+  recordCanaryResolution,
+  setMessageMetricsReporter,
+} from '@ydsz/micro-kernel';
+import { addBreadcrumb, setupMonitor } from '@ydsz/monitor';
 import { useUserStore } from '@ydsz/stores';
 
 import { createLogger } from '@ydsz-core/shared/utils';
@@ -24,6 +31,11 @@ import { enableDevToolsBridge } from '#/monitoring/devtools-bridge';
 
 /** 运行时日志器 */
 const runtimeLogger = createLogger('MicroRuntime');
+
+/** 子应用异常路由上报 action（与 ADR-011 对齐） */
+export const ROUTER_ERROR_ACTION = 'router-error';
+/** 宿主广播的异常路由事件名（供统一兜底 UI / DevTools 订阅） */
+export const MICRO_ROUTER_ERROR_EVENT = 'micro-kernel:router-error';
 
 /**
  * 安装前端监控（错误捕获 + Web Vitals）。
@@ -76,6 +88,10 @@ export async function initCanaryManager() {
       await getCanaryManager().init({
         remoteUrl: remoteUrl || undefined,
       });
+      // v4.5 P2-02: 分流命中标签 → 灰度指标（供失败率评估）
+      getCanaryManager().onResolution((event) => {
+        recordCanaryResolution(event.appName, event.resolvedTag);
+      });
       runtimeLogger.info('Canary manager initialized');
     }
   } catch (error) {
@@ -90,6 +106,100 @@ export function initMicroDevTools() {
   if (import.meta.env.DEV) {
     enableMicroDevTools();
   }
+}
+
+/**
+ * v4.5 P1-03: 通信指标上报接线。
+ *
+ * 仅对异常事件（失败 / 超时 / 无 handler）记面包屑，避免正常消息刷屏；
+ * 面包屑随错误上报一并送后端，可在监控中定位到子应用与 action。
+ */
+export function initMessageMetricsReporting(): void {
+  setMessageMetricsReporter((event, snapshot) => {
+    if (event === 'failures') {
+      addBreadcrumb('custom', `micro-kernel 通信处理失败（累计 ${snapshot.failures}）`, {
+        level: 'error',
+        data: { ...snapshot },
+      });
+      return;
+    }
+    if (event === 'timeouts') {
+      addBreadcrumb('custom', `micro-kernel 请求超时（累计 ${snapshot.timeouts}）`, {
+        level: 'warning',
+        data: { ...snapshot },
+      });
+      return;
+    }
+    if (event === 'unknownAction') {
+      addBreadcrumb('custom', `micro-kernel 收到无 handler 的消息（累计 ${snapshot.unknownAction}）`, {
+        level: 'warning',
+        data: { ...snapshot },
+      });
+    }
+  });
+}
+
+/**
+ * v4.5 P1-12: 内核失败事件监控收口。
+ *
+ * 内核已在加载/挂载/降级处派发 `micro-kernel:error`（含 appName/error）；
+ * 宿主统一转面包屑上报，定位到子应用与阶段。
+ */
+export function initKernelErrorReporting(): void {
+  // 挂载成功 → 计一次成功样本（灰度闭环）
+  window.addEventListener('micro-kernel:after-mount', (event) => {
+    const detail = (event as CustomEvent<{ appName?: string }>).detail;
+    if (detail?.appName) recordCanaryOutcome(detail.appName, true);
+  });
+
+  window.addEventListener('micro-kernel:error', (event) => {
+    const detail = (event as CustomEvent<{ appName?: string; error?: string }>).detail;
+    if (!detail?.appName) return;
+    addBreadcrumb('error', `子应用 ${detail.appName} 加载/挂载失败`, {
+      level: 'error',
+      data: { ...detail },
+    });
+
+    // v4.5 P2-02: 计失败样本并评估是否建议回滚灰度
+    recordCanaryOutcome(detail.appName, false);
+    const decision = evaluateCanaryHealth(detail.appName);
+    if (decision?.action === 'rollback') {
+      addBreadcrumb('error', `灰度回滚建议：${detail.appName} — ${decision.reason}`, {
+        level: 'error',
+        data: { ...decision },
+      });
+      window.dispatchEvent(
+        new CustomEvent('micro-kernel:canary-advice', { detail: decision }),
+      );
+    }
+  });
+}
+
+/**
+ * v4.5 P1-10: 子应用异常路由上联。
+ *
+ * 子应用通过 microBridge.send('router-error', { path, type }) 上报内部
+ * 404 / 无权限；宿主记录面包屑（可在监控中定位），供后续统一兜底 UI 接入。
+ */
+export function initRouterErrorReporting(): void {
+  microRuntime?.onAppMessage((message) => {
+    if (message.action !== ROUTER_ERROR_ACTION) return;
+    const payload = message.payload as { path?: string; type?: string } | undefined;
+    if (!payload?.path) return;
+
+    addBreadcrumb(
+      'custom',
+      `子应用 ${message.from} 路由异常（${payload.type ?? 'unknown'}）：${payload.path}`,
+      {
+        level: payload.type === 'forbidden' ? 'warning' : 'info',
+        data: { ...payload, app: message.from },
+      },
+    );
+    // 事件广播：供主壳统一兜底 UI / DevTools 订阅
+    window.dispatchEvent(
+      new CustomEvent(MICRO_ROUTER_ERROR_EVENT, { detail: { ...payload, app: message.from } }),
+    );
+  });
 }
 
 /**

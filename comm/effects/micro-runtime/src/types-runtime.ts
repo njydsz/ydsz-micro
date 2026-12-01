@@ -71,13 +71,15 @@ export interface StartOptions {
    * 在 `permissionChecker`（仅预加载阶段）之外提供更细粒度的权限控制。
    *
    * 返回 `true` 允许激活; `false` 阻止激活（停留在当前应用）。
+   * 支持返回 Promise，内核会 await 后再决定是否激活，
+   * 适用于「离开确认」「延迟版本生效前的清缓存/卸载」等异步守卫。
    *
    * 典型用途: 已登录用户在 A 应用编辑表单时跳转 B 应用，
    * 通过 onRouteActivate 阻止并弹框提示保存。
    *
    * @since 4.0.1
    */
-  onRouteActivate?: (appName: string) => boolean;
+  onRouteActivate?: (appName: string) => boolean | Promise<boolean>;
   /**
    * 是否启用内核内置的路由预测预加载（v4.2.1 N9）。
    *
@@ -156,6 +158,21 @@ export interface MicroRuntime {
   navigateTo(path: string): void;
 
   /**
+   * 跨应用导航：按子应用名 + 子路径解析 activeRule 后跳转（ADR-011）。
+   *
+   * @param appName - 目标子应用名
+   * @param subPath - 子应用内路径，空串表示应用首页
+   * @param options - replace 使用 replaceState
+   * @returns ok=false 且 reason='unknown-app' 表示应用未注册
+   * @since 4.5.0
+   */
+  navigateToApp(
+    appName: string,
+    subPath?: string,
+    options?: { replace?: boolean },
+  ): { ok: boolean; reason?: string };
+
+  /**
    * 手动预加载指定子应用的 ESM 资源（不执行 mount）。
    *
    * 用于 hover 预热等场景：用户悬停菜单链接时提前拉取模块与样式，
@@ -179,6 +196,30 @@ export interface MicroRuntime {
 
   /** 获取当前激活的应用名 */
   getActiveAppName(): null | string;
+
+  /**
+   * 清理 loader 的 manifest / 模块加载缓存（v4.5.0）。
+   *
+   * 用于子应用发版后的「立即刷新」与延迟生效策略：
+   * 清缓存 + 卸载目标子应用后重新触发路由激活，即可加载新 manifest 与新构建产物。
+   *
+   * 未实现该方法的内核为可选跳过（调用方需判空）。
+   *
+   * @since 4.5.0
+   */
+  clearManifestCache?(): void;
+
+  /**
+   * 沙箱副作用诊断快照（v4.5.0）。
+   *
+   * @returns 活跃沙箱 / 监听器 / 定时器计数；未实现的内核为可选跳过
+   */
+  getSandboxDiagnostics?(): {
+    activeSandboxes: number;
+    totalListeners: number;
+    totalTimers: number;
+    totalRafs: number;
+  };
 
   /**
    * 运行时更新已挂载子应用的 props（触发子应用 update 生命周期）。

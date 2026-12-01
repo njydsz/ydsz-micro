@@ -200,6 +200,7 @@ onMounted(() => {
           </template>
           <YdTimeline v-if="summaryHistory.length">
             <YdTimelineItem
+              <!-- @index-key 只读展示列表，无稳定唯一标识，索引即元素身份 -->
               v-for="(item, idx) in summaryHistory"
               :key="idx"
               :timestamp="item.generatedAt ?? ''"

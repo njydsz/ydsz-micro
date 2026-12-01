@@ -96,12 +96,39 @@ function pause(id: number): void {
   clearTimer(id);
 }
 
-/** 出队并清理该条目的全部计时状态 */
-function removeItem(id: number): void {
+/**
+ * 出队并清理该条目的全部计时状态。
+ *
+ * 手动关闭与自动到期都会触发条目上的 `onClose`（若有），
+ * 供调用方实现「稍后生效」等延迟策略；点击操作按钮时传
+ * `triggerClose = false`，由 `action.onClick` 自行处理后续动作。
+ *
+ * @param id - toast id
+ * @param triggerClose - 是否触发 onClose，默认 true
+ */
+function removeItem(id: number, triggerClose = true): void {
+  const target = toasts.value.find((item) => item.id === id);
   clearTimer(id);
   remaining.delete(id);
   startedAt.delete(id);
   dismiss(id);
+  if (triggerClose && target?.onClose) {
+    try {
+      target.onClose();
+    } catch {
+      // onClose 抛错不得影响队列清理
+    }
+  }
+}
+
+/**
+ * 执行条目操作按钮回调并关闭当前条目（不触发 onClose）。
+ *
+ * @param item - 目标 toast 条目
+ */
+function runAction(item: { action?: { label: string; onClick: () => void }; id: number }): void {
+  removeItem(item.id, false);
+  item.action?.onClick();
 }
 
 function clearTimer(id: number): void {
@@ -179,6 +206,16 @@ onBeforeUnmount(() => {
             {{ item.description }}
           </p>
         </div>
+
+        <!-- 操作按钮（可选，点击后执行回调并关闭） -->
+        <button
+          v-if="item.action"
+          class="-mt-1 shrink-0 self-start rounded-md px-2 py-1 text-sm font-medium opacity-70 transition-opacity hover:opacity-100 focus:opacity-100"
+          type="button"
+          @click="runAction(item)"
+        >
+          {{ item.action.label }}
+        </button>
 
         <!-- 关闭按钮 -->
         <button

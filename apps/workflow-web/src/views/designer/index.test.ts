@@ -41,19 +41,19 @@ vi.mock('#/locales', () => ({
   $t: (key: string) => key,
 }));
 
-vi.mock('./components/DesignerCanvas.vue', () => ({
+vi.mock('./components/designer-canvas', () => ({
   default: { name: 'DesignerCanvas', render: () => h('div') },
 }));
 
-vi.mock('./components/DesignerPalette.vue', () => ({
+vi.mock('./components/designer-palette', () => ({
   default: { name: 'DesignerPalette', render: () => h('div') },
 }));
 
-vi.mock('./components/DesignerPropertyPanel.vue', () => ({
+vi.mock('./components/designer-property-panel', () => ({
   default: { name: 'DesignerPropertyPanel', render: () => h('div') },
 }));
 
-vi.mock('./components/DesignerToolbar.vue', () => ({
+vi.mock('./components/designer-toolbar', () => ({
   default: { name: 'DesignerToolbar', render: () => h('div') },
 }));
 

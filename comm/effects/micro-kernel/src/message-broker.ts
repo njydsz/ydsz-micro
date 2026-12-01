@@ -14,6 +14,7 @@
 import type { DisposableManager } from './manager-registry';
 import { createLogger } from '@ydsz-core/shared/utils';
 import { mark } from './performance-utils';
+import { recordMessageMetric } from './message-metrics';
 
 const logger = createLogger('MicroKernel');
 
@@ -147,6 +148,7 @@ export function sendMessage(to: string, action: string, payload?: unknown): stri
   };
   // === ADR-006: kernel:message 标记 ===
   mark(`kernel:message:${to}:${action}`);
+  recordMessageMetric('sent');
   window.dispatchEvent(new CustomEvent(MESSAGE_EVENT, { detail: message }));
   return correlationId;
 }
@@ -170,6 +172,7 @@ export function sendRequest<T = unknown, R = unknown>(
     const correlationId = generateCorrelationId();
     const timer = setTimeout(() => {
       pendingRequests.delete(correlationId);
+      recordMessageMetric('timeouts');
       reject(new Error(`Request timeout: ${to}/${action}`));
     }, timeout);
 
@@ -214,10 +217,12 @@ export function startMessageListener(onRequest?: (message: MicroMessage) => void
 
     // 响应消息：关联 pendingRequests
     if (message.isResponse && message.correlationId) {
+      recordMessageMetric('received');
       const pending = pendingRequests.get(message.correlationId);
       if (pending) {
         clearTimeout(pending.timer);
         pendingRequests.delete(message.correlationId);
+        recordMessageMetric('responses');
         pending.resolve(message.payload);
         return;
       }
@@ -249,6 +254,7 @@ export function startMessageListener(onRequest?: (message: MicroMessage) => void
           }
         } catch (err) {
           logger.error(`Handler for "${message.to}" failed:`, err);
+          recordMessageMetric('failures');
           if (!responded) {
             responded = true;
             sendResponse(message, { error: String(err) });
@@ -256,6 +262,7 @@ export function startMessageListener(onRequest?: (message: MicroMessage) => void
         }
       }
     } else {
+      recordMessageMetric('unknownAction');
       logger.debug(`No handler for app "${message.to}"`);
     }
 

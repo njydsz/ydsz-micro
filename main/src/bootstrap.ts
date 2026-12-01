@@ -13,13 +13,18 @@
 import { initLogger } from '@ydsz-core/shared/utils';
 
 import { featureFlagsOptions, registerApplicationFlags } from './feature-flags';
+import { useVersionUpdate } from './hooks/use-version-update';
 import { setupApp } from './setup/app';
+import { runSharedDependencyCheck } from './setup/singleton-check';
 import { initTenant } from './setup/tenant';
 import { microRuntime, registerMicroRuntime } from './setup/micro-runtime';
 import {
   initCanaryManager,
   initDevToolsBridge,
+  initKernelErrorReporting,
+  initMessageMetricsReporting,
   initMicroDevTools,
+  initRouterErrorReporting,
   setupAppMonitoring,
   setupSessionSync,
 } from './setup/monitoring';
@@ -68,6 +73,22 @@ async function bootstrap(namespace: string) {
   // 直接同步注册微前端运行时，避免此前 readyState 延迟导致的初始路由
   // 匹配与子应用激活时序竞态（直连子应用 URL 时可能出现容器空白闪烁）。
   registerMicroRuntime();
+
+  // v4.5 P0-1: 版本更新提示闭环 —— 消费内核派发的 version-update 事件，
+  // 提供「立即刷新 / 延迟生效」两种策略（必须在运行时注册之后）。
+  useVersionUpdate();
+
+  // v4.5 P0-07: 共享依赖单例自检（Vue / Pinia / Vue Router 必须同源唯一实例）
+  runSharedDependencyCheck();
+
+  // v4.5 P1-03: 通信指标上报接线（失败/超时/无 handler 记面包屑）
+  initMessageMetricsReporting();
+
+  // v4.5 P1-10: 子应用异常路由上联（面包屑 + 宿主事件）
+  initRouterErrorReporting();
+
+  // v4.5 P1-12: 内核失败事件监控收口（加载/挂载/降级失败统一上报）
+  initKernelErrorReporting();
 
   // v4.0 P2-1: 启用微前端运行时 DevTools Bridge —— 桥接生命周期事件到 Chrome Extension
   initDevToolsBridge(microRuntime);

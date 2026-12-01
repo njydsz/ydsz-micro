@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-01T00:00:00.000Z",
+  "comment": "micro-kernel 性能预算（P75，毫秒）。数据由 perf 采集产出后写入 bash/micro-perf-results.json；超标即判红。",
+  "budgets": {
+    "coldLoadP75": 8000,
+    "switchP75": 2500,
+    "keepAliveRestoreP75": 800,
+    "prefetchHitRateMin": 0.45
+  }
+}

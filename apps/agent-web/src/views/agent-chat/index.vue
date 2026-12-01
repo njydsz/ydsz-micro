@@ -40,7 +40,7 @@ import { showToast } from '@ydsz/notification';
 import { clearHistory, history as fetchHistory } from '#/api/agent';
 import { openAgentStream } from '#/utils/sse-client';
 
-import ConversationShare from './components/ConversationShare.vue';
+import ConversationShare from './components/conversation-share';
 
 defineOptions({ name: 'AgentChatConsole' });
 

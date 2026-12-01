@@ -19,10 +19,12 @@ export type ActiveRule = ((path: string) => boolean) | RegExp | string;
  *   注意 ESM 路线无法用 with 拦截顶层全局访问，详见 proxy-sandbox.ts 边界声明。
  * - `iframe`：iframe 强隔离（CSS + DOM + window），适用于全局样式冲突的子应用兜底。
  *   跨 realm 通信通过内置 postMessage 桥接 globalState，无需业务侧处理。
+ * - `shadow`（v4.5 实验性）：Shadow DOM 容器隔离（ADR-010），样式天然不外溢，
+ *   保留单页体验；适用于非本构建链 / 弱可信子应用。需接入评审后开启。
  *
  * @since 3.6.0
  */
-export type SandboxType = 'iframe' | 'proxy' | 'snapshot';
+export type SandboxType = 'iframe' | 'proxy' | 'shadow' | 'snapshot';
 
 /** 子应用注册配置 */
 export interface MicroAppConfig {
@@ -92,7 +94,11 @@ export interface MicroAppConfig {
 
 /** 子应用挂载参数 */
 export interface MountProps {
-  container: HTMLElement;
+  /**
+   * 挂载容器：常规档为 HTMLElement；`sandbox='shadow'` 时为 ShadowRoot。
+   * 子应用应按「可作为 DOM 父节点使用」的方式消费，避免直接断言 HTMLElement。
+   */
+  container: HTMLElement | ShadowRoot;
   basename: string;
   /**
    * Proxy 沙箱注入的 fakeWindow（仅当 sandboxType='proxy' 时存在）。

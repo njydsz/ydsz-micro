@@ -587,7 +587,7 @@ defineExpose<ImageEditorExpose>({
             height: props.previewSize + 'px',
           }"
         >
-          <img
+          <img loading="lazy"
             v-if="previewSrc"
             :src="previewSrc"
             :alt="t('imageEditor.previewAlt')"

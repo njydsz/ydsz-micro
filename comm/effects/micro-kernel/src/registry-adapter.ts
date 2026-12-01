@@ -19,6 +19,8 @@
 import type { MicroAppEntry } from '@ydsz/micro-runtime';
 import { createLogger } from '@ydsz-core/shared/utils';
 
+import { verifyRegistryIntegrity } from './registry-integrity';
+
 /** 模块级日志器 */
 const logger = createLogger('MicroKernel');
 
@@ -73,6 +75,8 @@ interface RegistryResponse {
   version: string;
   /** 子应用条目数组 */
   apps: MicroAppEntry[];
+  /** 完整性摘要（sha256-<base64>，v4.5 P2-01） */
+  integrity?: string;
 }
 
 /**
@@ -203,10 +207,30 @@ async function doFetchRemoteRegistry(): Promise<MicroAppEntry[] | null> {
       return null;
     }
 
-    const data = await response.json();
+    const raw = await response.text();
+    let data: unknown;
+    try {
+      data = JSON.parse(raw) as unknown;
+    } catch {
+      logger.warn('Remote registry JSON parse failed, fallback to static config');
+      return null;
+    }
+
     if (!validateRegistry(data)) {
       logger.warn('Remote registry JSON structure invalid, fallback to static config');
       return null;
+    }
+
+    // v4.5 P2-01: 完整性校验（缺失仅告警，不匹配则拒绝该注册表）
+    const integrity = await verifyRegistryIntegrity(data);
+    if (!integrity.ok) {
+      if (integrity.reason === 'mismatch') {
+        logger.error(
+          'Remote registry integrity mismatch (possible tampering), fallback to static config',
+        );
+        return null;
+      }
+      logger.warn('Remote registry missing integrity field, skipping verification');
     }
 
     // 写入缓存

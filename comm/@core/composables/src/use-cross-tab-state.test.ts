@@ -119,10 +119,6 @@ describe('useCrossTabState', () => {
     // 复用使得精确断言困难。改为验证 broadcast 才同步状态即可。
     const state = useCrossTabState<string>('no-auto-channel', 'theme', 'light');
 
-    // @ts-expect-error — broadcast 是运行时附加的，类型上不可见
-    expect(state.broadcast).toBeUndefined();
-    // Vue ref 上没有 broadcast 属性，因为这是第一次赋值前的状态
-    // 实际上运行时 broadcast 在函数返回前就附加了，但可以验证：
     expect(typeof (state as Record<string, unknown>).broadcast).toBe('function');
   });
 

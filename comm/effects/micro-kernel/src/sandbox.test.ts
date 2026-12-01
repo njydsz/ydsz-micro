@@ -13,7 +13,7 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { enterSandbox, exitSandbox, type SandboxInstance } from './sandbox';
+import { enterSandbox, exitSandbox, getSandboxDiagnostics, type SandboxInstance } from './sandbox';
 
 describe('sandbox', () => {
   /** 记录测试期间创建但未退出的沙箱，afterEach 统一清理避免污染后续用例 */
@@ -319,6 +319,51 @@ describe('sandbox', () => {
       exit(sandbox);
 
       expect(() => exitSandbox(sandbox)).not.toThrow();
+    });
+  });
+
+  describe('诊断快照（v4.5 P0-05）', () => {
+    it('空闲态计数为零', () => {
+      expect(getSandboxDiagnostics()).toEqual({
+        activeSandboxes: 0,
+        totalListeners: 0,
+        totalTimers: 0,
+        totalRafs: 0,
+      });
+    });
+
+    it('激活期间累计监听器 / 定时器，退出后归零', () => {
+      vi.useFakeTimers();
+      try {
+        const sandbox = enter();
+        const listener = vi.fn();
+        window.addEventListener('ydsz-diag', listener);
+        window.setTimeout(vi.fn(), 10_000);
+
+        const during = getSandboxDiagnostics();
+        expect(during.activeSandboxes).toBe(1);
+        expect(during.totalListeners).toBe(1);
+        expect(during.totalTimers).toBe(1);
+
+        exit(sandbox);
+        expect(getSandboxDiagnostics().activeSandboxes).toBe(0);
+        expect(getSandboxDiagnostics().totalListeners).toBe(0);
+        expect(getSandboxDiagnostics().totalTimers).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('嵌套沙箱分别计数', () => {
+      const outer = enter();
+      const inner = enter();
+      window.addEventListener('ydsz-diag', vi.fn());
+
+      expect(getSandboxDiagnostics().activeSandboxes).toBe(2);
+      expect(getSandboxDiagnostics().totalListeners).toBe(1);
+
+      exit(inner);
+      exit(outer);
     });
   });
 

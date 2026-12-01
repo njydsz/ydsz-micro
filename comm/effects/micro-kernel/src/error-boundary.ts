@@ -85,6 +85,8 @@ export enum KernelErrorCode {
   UNMOUNT_ERROR = 'UNMOUNT_ERROR',
   /** 静态注册表为空（宿主未注入 setStaticRegistry 且未提供 fetcher） */
   REGISTRY_STATIC_EMPTY = 'REGISTRY_STATIC_EMPTY',
+  /** 注册配置声明了 parentKernelName，但当前版本不支持嵌套微前端（ADR-011） */
+  NESTED_KERNEL_UNSUPPORTED = 'NESTED_KERNEL_UNSUPPORTED',
 }
 
 /**

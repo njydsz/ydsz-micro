@@ -150,7 +150,7 @@ vi.mock('./job-form.vue', () => ({
   default: { name: 'JobForm', render: () => h('div') },
 }));
 
-vi.mock('./components/WebhookConfigPanel.vue', () => ({
+vi.mock('./components/webhook-config-panel', () => ({
   default: { name: 'WebhookConfigPanel', render: () => h('div') },
 }));
 

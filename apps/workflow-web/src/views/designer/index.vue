@@ -30,10 +30,10 @@
  */
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
-import DesignerCanvas from './components/DesignerCanvas.vue';
-import DesignerPalette from './components/DesignerPalette.vue';
-import DesignerPropertyPanel from './components/DesignerPropertyPanel.vue';
-import DesignerToolbar from './components/DesignerToolbar.vue';
+import DesignerCanvas from './components/designer-canvas';
+import DesignerPalette from './components/designer-palette';
+import DesignerPropertyPanel from './components/designer-property-panel';
+import DesignerToolbar from './components/designer-toolbar';
 import type { DesignerNodeConfig, DesignerState } from './types';
 import { showToast } from '@ydsz/notification';
 import {

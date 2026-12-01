@@ -16,6 +16,8 @@ import { useRouter } from 'vue-router';
 
 import { createLogger } from '@ydsz-core/shared/utils';
 
+import { navigateByPath } from './use-cross-app-navigate';
+
 /** 模块级日志器 */
 const logger = createLogger('useCommandPalette');
 
@@ -74,9 +76,8 @@ export function useCommandPalette(options: UseCommandPaletteOptions) {
     if (onNavigate) {
       onNavigate(path);
     } else if (router) {
-      router.push(path).catch((err) => {
-        logger.warn(`路由跳转失败: ${path}`, err);
-      });
+      // v4.5 P1-08: 统一走跨应用导航（命中子应用时由内核解析 basename）
+      void navigateByPath(path);
     } else {
       // 最终兜底：使用 micro-kernel:navigate 事件（与已有搜索面板兼容）
       window.dispatchEvent(new CustomEvent('micro-kernel:navigate', { detail: { path } }));

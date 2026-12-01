@@ -406,6 +406,7 @@ defineExpose({
             <!-- 进度指示 -->
             <div class="tour-popover__progress">
               <span
+                <!-- @index-key 只读展示列表，无稳定唯一标识，索引即元素身份 -->
                 v-for="(_, idx) in steps"
                 :key="idx"
                 :class="['tour-progress-dot', { 'is-active': idx === currentStepIndex }]"

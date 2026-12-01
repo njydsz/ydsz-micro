@@ -12,8 +12,10 @@ import type { AppStatus } from './scheduler';
 
 import { getPreloadManager } from './preload-strategy';
 import { getRoutePredictor } from './route-predictor';
-import { getAllInstances } from './scheduler';
+import { getAllInstances, getKeepAliveConfig } from './scheduler';
 import { getPerfStats } from './performance-utils';
+import { getSandboxDiagnostics } from './sandbox';
+import { getMessageMetrics } from './message-metrics';
 
 import { createLogger } from '@ydsz-core/shared/utils';
 const logger = createLogger('devtools-tabs');
@@ -391,6 +393,44 @@ export function renderInstancesContent(): string {
   `;
 }
 
+/**
+ * v4.5 P1-11: 渲染运行时指标内容。
+ *
+ * 聚合同前实例、保活配置、沙箱副作用与通信失败计数，
+ * 异常事件与面包屑上报同源（见 main/src/setup/monitoring.ts）。
+ */
+function renderRuntimeMetricsContent(): string {
+  const instances = getAllInstances();
+  const keepAlive = getKeepAliveConfig();
+  const diagnostics = getSandboxDiagnostics();
+  const messaging = getMessageMetrics();
+
+  const row = (label: string, value: string): string =>
+    `<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px dashed #ebeef5">
+      <span style="color:#606266">${label}</span>
+      <span style="font-weight:600">${value}</span>
+    </div>`;
+
+  return `
+    <div>
+      <div style="margin-bottom:6px;color:#909399">实例（${instances.length}）</div>
+      ${row('已挂载', String(instances.filter((i) => i.status === 'MOUNTED').length))}
+      ${row('保活中', String(instances.filter((i) => i.keepAlive).length))}
+      ${row('保活上限 / TTL', `${keepAlive.max ?? '-'} / ${keepAlive.ttl ?? '-'}ms`)}
+
+      <div style="margin:10px 0 6px;color:#909399">沙箱副作用</div>
+      ${row('活跃沙箱', String(diagnostics.activeSandboxes))}
+      ${row('未清理监听器', String(diagnostics.totalListeners))}
+      ${row('未清理定时器', String(diagnostics.totalTimers))}
+
+      <div style="margin:10px 0 6px;color:#909399">通信</div>
+      ${row('发送 / 响应', `${messaging.sent} / ${messaging.responses}`)}
+      ${row('失败 / 超时', `${messaging.failures} / ${messaging.timeouts}`)}
+      ${row('无 handler', String(messaging.unknownAction))}
+    </div>
+  `;
+}
+
 /** P2-3 (v4.2): 渲染当前激活 Tab 的内容。 */
 export function renderTabContent(): string {
   const tab = tabRegistry.get(activeTabId);
@@ -429,8 +469,16 @@ const performanceTab: DevToolsTab = {
   render: () => renderPerformanceContent(),
 };
 
+// v4.5 P1-11: 运行时指标 Tab（实例/保活/沙箱副作用/通信失败）
+const runtimeMetricsTab: DevToolsTab = {
+  id: 'runtime-metrics',
+  label: '运行时指标',
+  render: () => renderRuntimeMetricsContent(),
+};
+
 // 注册内置 Tab
 registerDevToolsTab(overviewTab);
 registerDevToolsTab(preloadTab);
 registerDevToolsTab(instancesTab);
 registerDevToolsTab(performanceTab);
+registerDevToolsTab(runtimeMetricsTab);

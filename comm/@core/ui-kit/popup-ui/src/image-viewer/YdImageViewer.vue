@@ -405,7 +405,7 @@ onBeforeUnmount(() => {
           </button>
 
           <!-- 当前图片 -->
-          <img
+          <img loading="lazy"
             v-if="currentImage"
             :key="currentImage.src + state.currentIndex"
             :src="currentImage.src"
@@ -468,7 +468,7 @@ onBeforeUnmount(() => {
             "
             @click="jumpToThumbnail(idx)"
           >
-            <img
+            <img loading="lazy"
               :src="img.thumbnail || img.src"
               alt=""
               class="h-full w-full object-cover"

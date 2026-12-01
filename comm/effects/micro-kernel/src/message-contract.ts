@@ -42,6 +42,22 @@
 import { registerAppMessageHandler, sendRequest, type MicroMessage } from './message-broker';
 
 /**
+ * 类型化请求选项。
+ *
+ * @since 4.5.0
+ */
+export interface TypedRequestOptions {
+  /** 单次尝试超时（ms），默认沿用 broker 的 10s */
+  timeout?: number;
+  /** 失败重试次数（不含首次），默认 0 */
+  retries?: number;
+  /** 重试基础退避（ms），实际间隔为 base * attempt，默认 300 */
+  retryDelay?: number;
+  /** 中止信号：触发后立即拒绝且不再重试 */
+  signal?: AbortSignal;
+}
+
+/**
  * 契约表类型约束（仅请求侧，不含响应声明）。
  *
  * 需要声明响应类型时使用 `ContractWithResponse`。
@@ -113,22 +129,47 @@ export type TypedHandlerRegistrar = <
  * 只做类型擦除包装：运行时行为与 `sendRequest` 完全一致，
  * 因此不引入新的通信路径、不改变消息格式。
  *
+ * v4.5 P1-01：第四参支持数字（向后兼容）或选项对象（超时/重试/AbortSignal）。
+ *
  * @param to - 目标应用
  * @param action - 契约中的 action 名
  * @param payload - 契约对应的请求负载（编译期校验）
- * @param timeout - 超时时间（ms）
+ * @param options - 数字超时或选项对象
  * @returns 契约声明的响应类型（运行时是 message.payload）
  */
-export function sendTypedRequest<
+export async function sendTypedRequest<
   C extends ContractWithResponse,
   K extends keyof C,
 >(
   to: string,
   action: K,
   payload: RequestOf<C, K>,
-  timeout?: number,
+  options?: number | TypedRequestOptions,
 ): Promise<ResponseOf<C, K>> {
-  return sendRequest(to, String(action), payload, timeout) as Promise<ResponseOf<C, K>>;
+  const normalized: TypedRequestOptions =
+    typeof options === 'number' ? { timeout: options } : (options ?? {});
+  const retries = Math.max(0, normalized.retries ?? 0);
+  const retryDelay = normalized.retryDelay ?? 300;
+
+  let lastError: unknown = null;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (normalized.signal?.aborted) {
+      throw new Error(`Aborted: ${String(action)}`);
+    }
+    try {
+      return (await sendRequest(
+        to,
+        String(action),
+        payload,
+        normalized.timeout,
+      )) as ResponseOf<C, K>;
+    } catch (error) {
+      lastError = error;
+      if (attempt >= retries) break;
+      await new Promise((resolve) => setTimeout(resolve, retryDelay * (attempt + 1)));
+    }
+  }
+  throw lastError instanceof Error ? lastError : new Error(String(lastError));
 }
 
 /**

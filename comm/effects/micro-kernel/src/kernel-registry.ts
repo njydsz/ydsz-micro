@@ -13,6 +13,7 @@ import type { MicroAppConfig } from '@ydsz/micro-runtime';
 
 import { createLogger } from '@ydsz-core/shared/utils';
 
+import { KernelError, KernelErrorCode } from './error-boundary';
 import { getAppInstance, createAppInstance } from './scheduler';
 
 /** 模块级日志器 */
@@ -31,6 +32,31 @@ export interface RegistryContext {
 }
 
 /**
+ * 嵌套微前端边界校验（ADR-011）。
+ *
+ * 当前版本不支持子应用内再嵌入内核；注册配置若声明 `parentKernelName`
+ * 必须显式失败，避免静默忽略导致路由/生命周期行为不可预期。
+ * 特殊场景可设 `VITE_MICRO_ALLOW_NESTED=1` 降级为 warn（仅调试用）。
+ */
+export function assertNoNestedKernel(app: MicroAppConfig): void {
+  if (!app.parentKernelName) return;
+
+  const allowNested =
+    import.meta !== undefined &&
+    (import.meta as { env?: Record<string, unknown> }).env?.VITE_MICRO_ALLOW_NESTED === '1';
+
+  const message =
+    `App "${app.name}" declares parentKernelName="${app.parentKernelName}", ` +
+    'but nested micro-frontend is not supported by this kernel version (see ADR-011).';
+
+  if (allowNested) {
+    logger.warn(`${message}（VITE_MICRO_ALLOW_NESTED=1 已降级为警告）`);
+    return;
+  }
+  throw new KernelError(KernelErrorCode.NESTED_KERNEL_UNSUPPORTED, `[MicroKernel] ${message}`);
+}
+
+/**
  * 创建应用注册辅助函数。
  *
  * @param ctx - 注册上下文
@@ -45,6 +71,7 @@ export function createRegistryFunctions(ctx: RegistryContext) {
     const apps = ctx.getApps();
     ctx.setApps([...new Set([...apps, ...newApps])]);
     for (const app of newApps) {
+      assertNoNestedKernel(app);
       if (!getAppInstance(app.name)) createAppInstance(app);
     }
     ctx.setAppEntries(new Map(ctx.getApps().map((a) => [a.name, a.entry])));
@@ -64,6 +91,7 @@ export function createRegistryFunctions(ctx: RegistryContext) {
       return false;
     }
     ctx.setApps([...apps, app]);
+    assertNoNestedKernel(app);
     if (!getAppInstance(app.name)) createAppInstance(app);
     ctx.setAppEntries(new Map(ctx.getApps().map((a) => [a.name, a.entry])));
     const isBuildMode = !(

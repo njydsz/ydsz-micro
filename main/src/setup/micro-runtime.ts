@@ -30,6 +30,7 @@ import { startProgress, stopProgress } from '@ydsz/utils';
 import { createLogger } from '@ydsz-core/shared/utils';
 
 import { recordSubAppTabOpened } from '#/hooks/use-tabbar-micro-sync';
+import { consumeDeferredVersionRefresh } from '#/hooks/use-version-update';
 import { router } from '#/router';
 
 /**
@@ -100,10 +101,11 @@ export function registerMicroRuntime() {
     autoCheck: true,
     onVersionCheck: (result) => {
       if (result.hasUpdate) {
+        // v4.5 P0-1: UI 提示由 use-version-update 监听内核派发的
+        // `micro-kernel:version-update` 事件完成，此处仅保留日志。
         versionLogger.info(
           `App ${result.appName} updated: ${result.currentVersion} -> ${result.latestVersion}`,
         );
-        // 可以在这里触发更新提示或自动刷新逻辑
       }
     },
   });
@@ -181,6 +183,20 @@ function finishRuntimeSetup() {
   microRuntime.start({
     prefetch: (app) => prefetchApps.includes(app.name),
     // v4.2.1 N9: 路由预测预加载已下沉到内核 start() 内部（routePreload 默认启用）
+    // v4.5 P0-2: 版本延迟生效——激活目标子应用前清缓存并强制重载新版本。
+    onRouteActivate: async (appName) => {
+      const pendingVersion = consumeDeferredVersionRefresh(appName);
+      if (!pendingVersion) return true;
+
+      runtimeLogger.info(`Applying deferred version refresh for "${appName}" (${pendingVersion})`);
+      try {
+        microRuntime?.clearManifestCache?.();
+        await microRuntime?.unmountApp(appName);
+      } catch (error) {
+        runtimeLogger.warn(`Deferred refresh failed for "${appName}": ${String(error)}`);
+      }
+      return true;
+    },
   });
 
   // P3-1: 注册 per-app Tab 会话追踪

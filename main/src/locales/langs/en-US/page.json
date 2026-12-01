@@ -165,6 +165,12 @@
     "errorMask": {
       "title": "Failed to load application",
       "hint": "Degraded to full-page navigation, please retry later"
+    },
+    "versionUpdate": {
+      "title": "New version available for \"{appName}\"",
+      "description": "Current {current}, latest {latest}. Click \"Refresh now\" to upgrade immediately; if dismissed, it will apply on the next switch.",
+      "refresh": "Refresh now",
+      "deferredToast": "Scheduled: \"{appName}\" will update on its next switch."
     }
   },
   "common": {

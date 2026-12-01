@@ -14,6 +14,8 @@
 
 import type { AcceptedPlugin, Rule, AtRule, ChildNode } from 'postcss';
 
+import { consola } from 'consola';
+
 /** 子应用 CSS 作用域插件配置选项 */
 export interface MicroCssScopeOptions {
   /** 子应用名称（如 'workflow-web'），作为 data-micro-app 属性值 */
@@ -32,8 +34,26 @@ export interface MicroCssScopeOptions {
 export function microScopedPostcssPlugin(options: MicroCssScopeOptions): AcceptedPlugin {
   const prefix = `[data-micro-app="${options.appName}"]`;
 
+  /** 本次构建的作用域逃逸记录（P1-05：不再静默跳过） */
+  const escapes: Array<{ message: string; node: Rule }> = [];
+  const collect = (selector: string, node: Rule, reason: string): void => {
+    escapes.push({ message: `[micro-scoped-postcss] ${options.appName} ${reason}: ${selector}`, node });
+  };
+
   return {
     postcssPlugin: 'YDSZ:micro-scoped-postcss',
+
+    OnceExit(_root, { result }) {
+      if (escapes.length === 0) return;
+      for (const escape of escapes) {
+        // PostCSS warning：Vite 构建输出会带文件名/行号，便于定位
+        result.warn(escape.message, { node: escape.node });
+      }
+      consola.warn(
+        `[micro-scoped-postcss] ${options.appName} 检测到 ${escapes.length} 处全局选择器逃逸（:global / body / html / :root）；` +
+          '这些规则不会带上作用域前缀，可能影响其它子应用。',
+      );
+    },
 
     /** 处理普通规则（.class、#id、tag 等） */
     Rule(rule: Rule) {
@@ -48,17 +68,25 @@ export function microScopedPostcssPlugin(options: MicroCssScopeOptions): Accepte
           const trimmed = selector.trim();
           // 跳过已包含 scope 前缀的规则
           if (trimmed.startsWith(prefix)) return selector;
-          // 跳过 body/html 选择器（全局重置类规则不移 scoped）
+          // P1-05: :global 逃逸显式上报（此前静默加前缀导致选择器失效或全局泄漏）
+          if (trimmed.includes(':global')) {
+            collect(selector, rule, '存在 :global 逃逸');
+          }
+          // 跳过 body/html 选择器（全局重置类规则不移 scoped），但上报提示
           if (
             trimmed === 'body' ||
             trimmed === 'html' ||
             trimmed.startsWith('body ') ||
             trimmed.startsWith('html ')
           ) {
+            collect(selector, rule, '命中全局 body/html 选择器');
             return selector;
           }
-          // 跳过 :root 选择器
-          if (trimmed === ':root' || trimmed.startsWith(':root')) return selector;
+          // 跳过 :root 选择器（同上）
+          if (trimmed === ':root' || trimmed.startsWith(':root')) {
+            collect(selector, rule, '命中全局 :root 选择器');
+            return selector;
+          }
 
           return `${prefix} ${selector}`;
         });

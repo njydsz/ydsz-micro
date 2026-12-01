@@ -54,12 +54,64 @@ function isSecondaryAuthError(error: unknown): {
 }
 
 /**
+ * 执行二次认证重放主体：防循环校验 → 弹框取密码 → 调二次认证 API → 注入头并重放原请求。
+ *
+ * @param error - axios 拦截器抛出的源错误
+ * @param authInfo - 二次认证上下文（authHint / scene）
+ * @returns 重放响应；用户取消或异常时 reject 原始错误
+ */
+async function replayWithSecondaryAuth(
+  error: unknown,
+  authInfo: { authHint?: string; scene?: string },
+): Promise<unknown> {
+  const axiosError = error as AxiosError;
+  const originalConfig = axiosError.config as
+    (RequestClientConfig & { __secondaryAuthRetry?: boolean }) | undefined;
+
+  // 防止二次认证本身还再次触发 4xx/二次认证 无限循环
+  if (!originalConfig || originalConfig.__secondaryAuthRetry) {
+    logger.warn('二次认证请求本身未通过认证，终止重放');
+    return Promise.reject(error);
+  }
+
+  // 记录重试标记
+  originalConfig.__secondaryAuthRetry = true;
+
+  try {
+    const password = await openSecondaryAuthModal(authInfo.authHint);
+
+    if (!password) {
+      // 用户取消弹窗 → reject 原始错误，流程终止
+      logger.debug('用户取消二次认证弹窗，终止重放');
+      return Promise.reject(error);
+    }
+
+    // 调用二次认证 API，获取 token
+    const authResult = await secondaryAuthApi({
+      password,
+      scene: authInfo.scene,
+    });
+
+    // 注入 token 到原请求 header 并放行重试
+    originalConfig.headers = originalConfig.headers || {};
+    originalConfig.headers[HEADER_SECONDARY_AUTH] = authResult.token;
+
+    logger.debug('二次认证通过，重放原始请求');
+
+    // 使用 axios 实例直接 re-dispatch，避免进入 RequestClient.request 的拦截器链再次触发同一逻辑
+    return axios.request(originalConfig);
+  } catch (secondaryAuthError) {
+    logger.warn('二次认证弹窗或 API 调用异常', secondaryAuthError);
+    return Promise.reject(error);
+  }
+}
+
+/**
  * 二次认证响应错误拦截器工厂。
  *
  * <p>处理流程：
  * 1. 判断业务错误码是否为 SECONDARY_AUTH_REQUIRED（A20123）
- *    — 是 → 弹出二次认证弹窗，用户输入密码后调 API /api/auth/secondary-auth
- *           → 获取 token 后在原请求 header 注入 X-Secondary-Auth 并重放请求
+ *    — 是 → 委托 {@link replayWithSecondaryAuth} 完成弹框、认证与重放
  *    — 否 → 原样抛出，由后续拦截器处理
  *
  * <p>边界：
@@ -77,46 +129,7 @@ export function createSecondaryAuthResponseInterceptor(): ResponseInterceptorCon
         return Promise.reject(error);
       }
 
-      const axiosError = error as AxiosError;
-      const originalConfig = axiosError.config as
-        (RequestClientConfig & { __secondaryAuthRetry?: boolean }) | undefined;
-
-      // 防止二次认证本身还再次触发 4xx/二次认证 无限循环
-      if (!originalConfig || originalConfig.__secondaryAuthRetry) {
-        logger.warn('二次认证请求本身未通过认证，终止重放');
-        return Promise.reject(error);
-      }
-
-      // 记录重试标记
-      originalConfig.__secondaryAuthRetry = true;
-
-      try {
-        const password = await openSecondaryAuthModal(authInfo.authHint);
-
-        if (!password) {
-          // 用户取消弹窗 → reject 原始错误，流程终止
-          logger.debug('用户取消二次认证弹窗，终止重放');
-          return Promise.reject(error);
-        }
-
-        // 调用二次认证 API，获取 token
-        const authResult = await secondaryAuthApi({
-          password,
-          scene: authInfo.scene,
-        });
-
-        // 注入 token 到原请求 header 并放行重试
-        originalConfig.headers = originalConfig.headers || {};
-        originalConfig.headers[HEADER_SECONDARY_AUTH] = authResult.token;
-
-        logger.debug('二次认证通过，重放原始请求');
-
-        // 使用 axios 实例直接 re-dispatch，避免进入 RequestClient.request 的拦截器链再次触发同一逻辑
-        return axios.request(originalConfig);
-      } catch (secondaryAuthError) {
-        logger.warn('二次认证弹窗或 API 调用异常', secondaryAuthError);
-        return Promise.reject(error);
-      }
+      return replayWithSecondaryAuth(error, authInfo);
     },
   };
 }

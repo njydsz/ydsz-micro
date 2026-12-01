@@ -225,14 +225,17 @@ async function viteImportMapPlugin(pluginOptions?: pluginOptions): Promise<Plugi
       name: 'importmap:html',
       transformIndexHtml: {
         async handler(html) {
-          if (isSSR || !isBuild) {
+          if (isSSR) {
             return html;
           }
 
-          // 优先使用缓存结果，其次 generator.getMap()
+          // v4.5 P0-06：dev 模式（self-hosted）也注入 importmap，使主壳与子应用
+          // 共用同一份 vendor ESM 实例；CDN 模式 dev 无预生成 map，保持原行为。
           const importmapJson = selfHostBase
             ? selfHostedImportMap
-            : (resolvedImportMap ?? generator.getMap());
+            : isBuild
+              ? (resolvedImportMap ?? generator.getMap())
+              : null;
 
           if (!importmapJson) {
             return html;
@@ -251,6 +254,16 @@ async function viteImportMapPlugin(pluginOptions?: pluginOptions): Promise<Plugi
             removeComments: false,
           });
 
+          // v4.5 P0-06：共享依赖指纹（appName → 解析后的 URL），
+          // 供主壳 bootstrap 做单例一致性自检（见 setup/singleton-check.ts）。
+          const importsMap = (importmapJson as { imports?: Record<string, string> }).imports ?? {};
+          const fingerprint: Record<string, string> = {};
+          for (const dep of importmap ?? []) {
+            const resolved = importsMap[dep.name];
+            if (resolved) fingerprint[dep.name] = resolved;
+          }
+          const fingerprintScript = `window.__YDSZ_SHARED_DEPS__=${JSON.stringify(fingerprint)};`;
+
           return {
             html,
             tags: [
@@ -261,6 +274,14 @@ async function viteImportMapPlugin(pluginOptions?: pluginOptions): Promise<Plugi
                 injectTo: 'head-prepend',
                 tag: 'script',
                 children: `${JSON.stringify(importmapJson)}`,
+              },
+              {
+                attrs: {
+                  type: 'text/javascript',
+                },
+                injectTo: 'head-prepend',
+                tag: 'script',
+                children: fingerprintScript,
               },
             ],
           };

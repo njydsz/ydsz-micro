@@ -255,6 +255,7 @@ watch(keyword, () => {
         </div>
         <p v-if="item.content" class="text-sm text-gray-600">{{ item.content }}</p>
         <div v-if="item.highlight?.length" class="mt-1 text-xs text-gray-400">
+          <!-- @index-key 只读展示列表，无稳定唯一标识，索引即元素身份 -->
           <span v-for="(h, i) in item.highlight" :key="i" class="mr-2" v-safe-html="h" />
         </div>
       </div>

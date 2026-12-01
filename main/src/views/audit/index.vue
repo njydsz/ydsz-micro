@@ -275,7 +275,7 @@ onMounted(() => {
             <option
               v-for="opt in actionTypeOptions"
               :key="String(opt.value)"
-              :value="opt.value as any"
+              :value="opt.value"
             >
               {{ opt.label }}
             </option>

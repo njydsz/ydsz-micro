@@ -23,6 +23,35 @@ export interface ToastItem {
   variant?: 'default' | 'info' | 'success' | 'warning' | 'error';
   /** 自动关闭毫秒数；0 表示手动关闭 */
   duration?: number;
+  /**
+   * 操作按钮（可选）。
+   *
+   * 与 `@ydsz/notification` 的 {@link NotificationAction} 结构对齐，
+   * 由 ToastProvider 渲染并在点击后关闭当前条目。
+   *
+   * @since 4.5.0
+   */
+  action?: ToastAction;
+  /**
+   * 条目被移除（手动关闭或自动到期）时的回调。
+   *
+   * 点击操作按钮不触发（调用方已在 action.onClick 中处理）。
+   *
+   * @since 4.5.0
+   */
+  onClose?: () => void;
+}
+
+/**
+ * Toast 操作按钮。
+ *
+ * @since 4.5.0
+ */
+export interface ToastAction {
+  /** 按钮文本 */
+  label: string;
+  /** 点击回调 */
+  onClick: () => void;
 }
 
 /** Toast 输入参数（创建时只需必填 title） */
@@ -58,6 +87,8 @@ export function useToastState() {
       description: options.description,
       variant: options.variant ?? 'default',
       duration: options.duration ?? DEFAULT_DURATION,
+      action: options.action,
+      onClose: options.onClose,
     };
     toasts.value = [...toasts.value, merged];
     return id;

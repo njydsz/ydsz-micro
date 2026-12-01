@@ -49,7 +49,7 @@ import { deleteRule } from '#/api/ruleBatch';
 const logger = createLogger('literule-rule');
 const { t } = useI18n();
 import RuleForm from './rule-form.vue';
-import RuleChainDesigner from './components/RuleChainDesigner.vue';
+import RuleChainDesigner from './components/rule-chain-designer';
 
 defineOptions({ name: 'RuleManagement' });
 

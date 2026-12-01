@@ -160,7 +160,7 @@ async function handleGenerateSummary(): Promise<void> {
  * 解析文件签名预览 URL（两步流程）。
  *
  * <p>贯通审计 P1（2026-09-08）：后端下载端点仅暴露 POST
- * （{@code POST /api/nextwiki/download/{nodeId}}），而 {@code <img>}/<iframe> 只能
+ * （{@code POST /api/nextwiki/download/{nodeId}}），而 {@code <img loading="lazy">}/<iframe> 只能
  * 发起 GET，直接拼下载路径会得到 405。统一改走签名 URL 流程：
  * 先 {@code POST /{nodeId}/signed-url} 换取带时效与 IP 绑定的 GET 签名链接，
  * 再由浏览器以 GET 拉取资源。

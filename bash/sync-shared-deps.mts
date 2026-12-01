@@ -275,9 +275,7 @@ function enforceLockedVersions(generator, lock) {
     //   - `/_starvue-router@5.4.0/...`（落盘时 `*` 被归一化为 `_star`）
     //   - `/*vue-router@5.4.0/...`（解析阶段的原始形态）
     // 统一剥离后再提取 name@version
-    const cleaned = parsed.pathname
-      .replace(/^\/_star/, '/')
-      .replace(/^\/\*/, '/');
+    const cleaned = parsed.pathname.replace(/^\/_star/, '/').replace(/^\/\*/, '/');
     const seg = cleaned.match(/\/([^/@]+)@(\d+\.\d+\.\d+(?:-[\w.]+)?)/);
     if (!seg) return url;
     const [, depName, resolvedVersion] = seg;
@@ -285,9 +283,7 @@ function enforceLockedVersions(generator, lock) {
     if (!locked || locked.version === resolvedVersion) return url;
 
     rewritten++;
-    console.info(
-      `  ↻ 锁对齐: ${depName}@${resolvedVersion} → ${locked.version}（锁定）`,
-    );
+    console.info(`  ↻ 锁对齐: ${depName}@${resolvedVersion} → ${locked.version}（锁定）`);
     return locked.url;
   };
 
@@ -448,6 +444,36 @@ function checkVendorArtifacts() {
           drift++;
         }
       }
+    }
+  }
+
+  // 5. shareStrategy 声明校验（v4.5 P0-08）
+  //    策略决定子应用构建期把哪些依赖交给 importmap 外置；未声明或取值非法会让
+  //    该子应用自行打包核心依赖，产生双实例（provide/inject、store、router 割裂）。
+  const VALID_STRATEGIES = ['core', 'core-ui', 'all'];
+  for (const app of appDirs) {
+    const pkgPath = path.join(root, app, 'package.json');
+    if (!fs.existsSync(pkgPath)) continue;
+    let pkg;
+    try {
+      pkg = JSON.parse(fs.readFileSync(pkgPath, 'utf-8'));
+    } catch {
+      console.warn(`  [策略跳过] ${app}: package.json 解析失败`);
+      continue;
+    }
+    if (!pkg.YDSZ || typeof pkg.YDSZ !== 'object') continue; // 非子应用不强制
+
+    const strategy = pkg.YDSZ.shareStrategy;
+    if (!strategy) {
+      // 缺失只告警：历史应用可能尚未补声明，避免门禁骤断
+      console.warn(`  [策略缺失] ${app}: package.json 未声明 YDSZ.shareStrategy`);
+      continue;
+    }
+    if (!VALID_STRATEGIES.includes(strategy)) {
+      console.error(
+        `  [策略非法] ${app}: YDSZ.shareStrategy="${strategy}"，可选值 ${VALID_STRATEGIES.join(' | ')}`,
+      );
+      drift++;
     }
   }
 

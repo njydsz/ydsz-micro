@@ -95,7 +95,7 @@ defineExpose({
           <div :class="getNodeClasses(node)" role="treeitem" @click="toggleSelect(node)">
             <slot :name="node.id" :node="node">
               <div class="flex flex-col items-center gap-1 text-center">
-                <img
+                <img loading="lazy"
                   v-if="node.image"
                   :src="node.image"
                   :alt="node.label"
@@ -165,7 +165,7 @@ defineExpose({
                 <template #node="slotProps">
                   <slot :name="child.id" :node="slotProps.node">
                     <div class="flex flex-col items-center gap-1 text-center">
-                      <img
+                      <img loading="lazy"
                         v-if="child.image"
                         :src="child.image"
                         :alt="child.label"
@@ -195,7 +195,7 @@ defineExpose({
           <div :class="getNodeClasses(node)" role="treeitem" @click="toggleSelect(node)">
             <slot :name="node.id" :node="node">
               <div class="flex flex-col items-center gap-1 text-center">
-                <img
+                <img loading="lazy"
                   v-if="node.image"
                   :src="node.image"
                   :alt="node.label"
@@ -265,7 +265,7 @@ defineExpose({
                 <template #node="slotProps">
                   <slot :name="child.id" :node="slotProps.node">
                     <div class="flex flex-col items-center gap-1 text-center">
-                      <img
+                      <img loading="lazy"
                         v-if="child.image"
                         :src="child.image"
                         :alt="child.label"

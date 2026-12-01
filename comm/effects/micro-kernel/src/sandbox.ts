@@ -114,6 +114,47 @@ function topSandbox(): SandboxInstance | null {
 }
 
 /**
+ * 沙箱诊断快照（只读，供 DevTools / E2E 断言）。
+ *
+ * @since 4.5.0
+ */
+export interface SandboxDiagnostics {
+  /** 当前栈内活跃沙箱数量（正常同一时刻应为 0 或 1） */
+  activeSandboxes: number;
+  /** 活跃沙箱已记录但未清理的事件监听器总数 */
+  totalListeners: number;
+  /** 活跃沙箱已记录但未清理的定时器总数 */
+  totalTimers: number;
+  /** 活跃沙箱已记录但未取消的 requestAnimationFrame 总数 */
+  totalRafs: number;
+}
+
+/**
+ * 读取当前沙箱副作用快照。
+ *
+ * 用于验证「子应用卸载后无残留监听器 / 定时器」，
+ * E2E 与单测可据此断言 keep-alive 与卸载链路无泄漏。
+ *
+ * @returns 诊断快照
+ */
+export function getSandboxDiagnostics(): SandboxDiagnostics {
+  let totalListeners = 0;
+  let totalTimers = 0;
+  let totalRafs = 0;
+  for (const sandbox of sandboxStack) {
+    totalListeners += sandbox.listeners.length;
+    totalTimers += sandbox.timerIds.length;
+    totalRafs += sandbox.rafIds.length;
+  }
+  return {
+    activeSandboxes: sandboxStack.length,
+    totalListeners,
+    totalTimers,
+    totalRafs,
+  };
+}
+
+/**
  * 进入沙箱：快照当前 window 状态 + 代理副作用 API。
  *
  * 调用时机：子应用 mount 前。支持嵌套，栈顶为当前生效沙箱。

@@ -1,4 +1,3 @@
-// @ts-nocheck
 /**
  * 标签栏的横向滚动与左右翻页按钮显隐管理。
  *
@@ -18,12 +17,15 @@ import type { TabsProps } from './types';
 
 import { nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 
-import { type YdScrollbar } from '@ydsz-core/ydsz-ui';
-import type { ComponentInstance } from 'vue';
-
 import { useDebounceFn } from '@vueuse/core';
 
 type DomElement = Element | null | undefined;
+
+/** 滚动容器的可视宽度与内容宽度。 */
+interface ScrollClientWidth {
+  scrollbarWidth: number;
+  scrollViewWidth: number;
+}
 
 /**
  * 管理标签页视图的横向滚动与“左右滚动按钮”显隐。
@@ -50,27 +52,28 @@ export function useTabsViewScroll(props: TabsProps) {
   let resizeObserver: null | ResizeObserver = null;
   let mutationObserver: MutationObserver | null = null;
   let tabItemCount = 0;
-  const scrollbarRef = ref<ComponentInstance | null>(null);
+  const scrollbarRef = ref<{ $el: HTMLElement } | null>(null);
   const scrollViewportEl = ref<DomElement>(null);
   const showScrollButton = ref(false);
   const scrollIsAtLeft = ref(true);
   const scrollIsAtRight = ref(false);
 
-  function getScrollClientWidth() {
+  function getScrollClientWidth(): ScrollClientWidth | null {
     const scrollbarEl = scrollbarRef.value?.$el;
-    if (!scrollbarEl || !scrollViewportEl.value) return {};
-
-    const scrollbarWidth = scrollbarEl.clientWidth;
-    const scrollViewWidth = scrollViewportEl.value.clientWidth;
+    if (!scrollbarEl || !scrollViewportEl.value) return null;
 
     return {
-      scrollbarWidth,
-      scrollViewWidth,
+      scrollbarWidth: scrollbarEl.clientWidth,
+      scrollViewWidth: scrollViewportEl.value.clientWidth,
     };
   }
 
   function scrollDirection(direction: 'left' | 'right', distance: number = 150) {
-    const { scrollbarWidth, scrollViewWidth } = getScrollClientWidth();
+    const clientWidth = getScrollClientWidth();
+
+    if (!clientWidth) return;
+
+    const { scrollbarWidth, scrollViewWidth } = clientWidth;
 
     if (!scrollbarWidth || !scrollViewWidth) return;
 
@@ -138,7 +141,9 @@ export function useTabsViewScroll(props: TabsProps) {
     }
     await nextTick();
     const viewportEl = scrollViewportEl.value;
-    const { scrollbarWidth } = getScrollClientWidth();
+    const clientWidth = getScrollClientWidth();
+    if (!clientWidth) return;
+    const { scrollbarWidth } = clientWidth;
     const { scrollWidth } = viewportEl;
 
     if (scrollbarWidth >= scrollWidth) {
@@ -159,12 +164,13 @@ export function useTabsViewScroll(props: TabsProps) {
       return;
     }
 
-    const { scrollbarWidth } = getScrollClientWidth();
+    const clientWidth = getScrollClientWidth();
+    if (!clientWidth) return;
 
-    showScrollButton.value = scrollViewportEl.value.scrollWidth > scrollbarWidth;
+    showScrollButton.value = scrollViewportEl.value.scrollWidth > clientWidth.scrollbarWidth;
   }
 
-  const handleScrollAt = useDebounceFn(({ left, right }) => {
+  const handleScrollAt = useDebounceFn(({ left, right }: { left: boolean; right: boolean }) => {
     scrollIsAtLeft.value = left;
     scrollIsAtRight.value = right;
   }, 100);

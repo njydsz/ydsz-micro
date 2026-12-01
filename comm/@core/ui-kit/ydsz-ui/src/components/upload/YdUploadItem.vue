@@ -204,7 +204,7 @@ const thumbnailUrl = computed<string | undefined>(() => {
     "
   >
     <!-- 缩略图 -->
-    <img
+    <img loading="lazy"
       v-if="thumbnailUrl"
       :alt="file.name"
       class="h-full w-full object-cover"

@@ -18,6 +18,8 @@ import { createLogger } from '@ydsz-core/shared/utils';
 
 import { $t } from '#/locales';
 
+import { navigateByPath } from './use-cross-app-navigate';
+
 /** 模块级日志器 */
 const logger = createLogger('useSlashCommands');
 
@@ -252,9 +254,8 @@ export function useSlashCommands(queryRef: Ref<string>, ctx: SlashCommandContext
   /** 供路由跳转动作在 router 可用时被 fallback 调用 */
   function navigate(path: string) {
     if (router) {
-      router.push(path).catch((err) => {
-        logger.warn(`Router navigate failed: ${path}`, err);
-      });
+      // v4.5 P1-08: 统一走跨应用导航（命中子应用时由内核解析 basename）
+      void navigateByPath(path);
     } else {
       window.dispatchEvent(new CustomEvent('micro-kernel:navigate', { detail: { path } }));
     }

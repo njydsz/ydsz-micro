@@ -11,7 +11,7 @@
 <script lang="ts" setup>
 import { onMounted, ref } from 'vue';
 
-import { YdButton, YdCard } from '@ydsz-core/ydsz-ui';
+import { YdButton, YdCard, YdEmptyState, YdProgress } from '@ydsz-core/ydsz-ui';
 import { useI18n } from 'vue-i18n';
 
 import { showToast } from '@ydsz/notification';
@@ -74,16 +74,16 @@ function calcPercent(used: number, limit: number): number {
  * 根据使用率返回进度条状态色。
  *
  * @param percent - 使用率百分比
- * @returns 'warning' | 'danger' | 'success'
+ * @returns 进度条色类名（空串表示默认主色）
  */
-function progressStatus(percent: number): 'warning' | 'danger' | 'success' {
+function progressBarClass(percent: number): string {
   if (percent >= 100) {
-    return 'danger';
+    return 'bg-destructive';
   }
   if (percent >= 80) {
-    return 'warning';
+    return 'bg-warning';
   }
-  return 'success';
+  return '';
 }
 
 /**
@@ -108,7 +108,7 @@ onMounted(() => {
         </div>
       </template>
 
-      <el-empty v-if="!loading && quotas.length === 0" :description="t('business.noData')" />
+      <YdEmptyState v-if="!loading && quotas.length === 0" :description="t('business.noData')" />
 
       <div v-for="item in quotas" :key="item.key" class="quota-item">
         <div class="quota-item-header">
@@ -123,20 +123,18 @@ onMounted(() => {
           </span>
         </div>
 
-        <el-progress
+        <YdProgress
           v-if="item.limit > 0"
           :percentage="calcPercent(item.used, item.limit)"
-          :status="progressStatus(calcPercent(item.used, item.limit))"
-          :stroke-width="14"
-          striped
+          :bar-class="progressBarClass(calcPercent(item.used, item.limit))"
         />
-        <el-progress v-else :percentage="0" :stroke-width="14" />
+        <YdProgress v-else :percentage="0" />
 
         <div
           v-if="calcPercent(item.used, item.limit) >= 80 && item.limit > 0"
           class="quota-warning-text"
         >
-          <el-icon class="warning-icon">
+          <span class="warning-icon">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 24 24"
@@ -152,7 +150,7 @@ onMounted(() => {
               <line x1="12" y1="9" x2="12" y2="13" />
               <line x1="12" y1="17" x2="12.01" y2="17" />
             </svg>
-          </el-icon>
+          </span>
           {{ t('tenantQuota.applyUpgradeDesc') }}
         </div>
       </div>

@@ -130,4 +130,41 @@ describe('message-contract', () => {
       ).rejects.toThrow(/Request timeout/);
     });
   });
+
+  describe('v4.5 P1-01: 重试与中止', () => {
+    it('retries 选项在超时后自动重试指定次数', async () => {
+      cleanups.push(startMessageListener());
+      // 无 handler：每次尝试都会超时；总耗时 ≈ 20*3 + 5*(1+2)
+      const startedAt = Date.now();
+      await expect(
+        sendTypedRequest<TestContract, 'saveUser'>('sub-a', 'saveUser', { name: 'y' }, {
+          timeout: 20,
+          retries: 2,
+          retryDelay: 5,
+        }),
+      ).rejects.toThrow(/Request timeout/);
+      const elapsed = Date.now() - startedAt;
+      expect(elapsed).toBeGreaterThanOrEqual(60);
+    });
+
+    it('数字第四参向后兼容（等价 timeout）', async () => {
+      cleanups.push(startMessageListener());
+      await expect(
+        sendTypedRequest<TestContract, 'saveUser'>('sub-a', 'saveUser', { name: 'y' }, 30),
+      ).rejects.toThrow(/Request timeout/);
+    });
+
+    it('AbortSignal 中止后立即拒绝且不再发送', async () => {
+      cleanups.push(startMessageListener());
+      const controller = new AbortController();
+      controller.abort();
+
+      await expect(
+        sendTypedRequest<TestContract, 'saveUser'>('sub-a', 'saveUser', { name: 'y' }, {
+          timeout: 50,
+          signal: controller.signal,
+        }),
+      ).rejects.toThrow(/Aborted/);
+    });
+  });
 });

@@ -18,7 +18,8 @@
 
 ## YDSZ 前端微应用 Monorepo
 
-基于自研 **micro-kernel** 微前端运行时，采用 Vue 3 + Element Plus +
+基于自研 **micro-kernel** 微前端运行时，采用 Vue 3 + YDSZ
+UI（`@ydsz-core/ydsz-ui`）+
 TypeScript 技术栈。每个后端微服务对应一个独立的前端微应用，实现「独立开发」「独立测试」「独立部署」。
 
 ## 关联仓库
@@ -33,28 +34,30 @@ TypeScript 技术栈。每个后端微服务对应一个独立的前端微应用
 
 ## 核心特性
 
-| 特性           | 说明                                                                                                     |
-| -------------- | -------------------------------------------------------------------------------------------------------- |
-| **微前端架构** | micro-kernel ESM 直引隔离 + 按需预加载（hover/idle/route/frequency 四策略）+ 全局状态通信（globalState） |
-| **多级沙箱**   | 快照沙箱（默认）/ Proxy 沙箱 / iframe 沙箱可选，按子应用配置切换                                         |
-| **版本与灰度** | 子应用构建产出 `version.json` / manifest，支持版本管理、按 userId 灰度分流（canary）                     |
-| **资源调度**   | keep-alive + LRU 淘汰 + TTL + 内存压力释放 + 可见性自动释放                                              |
-| **错误降级**   | 分级降级 + 自动重试 + fallback 渲染（error-boundary）                                                    |
-| **路由预测**   | v4.0 基于马尔可夫链的转移概率预测，配合 link-hints（preconnect/modulepreload）与 speculation-rules 预热  |
-| **公共认证包** | `@ydsz/shared-auth` 统一 RequestClient + Auth API + Auth Store，消除多份重复代码                         |
-| **前端监控**   | `@ydsz/monitor` 错误捕获（Vue/window/Promise/资源）+ Web Vitals（LCP/FID/CLS/INP/FCP/TTFB）              |
-| **主题切换**   | auto/light/dark 暗黑模式 + Element Plus 主题适配 + 系统偏好跟随                                          |
-| **API 对齐**   | 统一 `/api/*` 路径 + `successCode="A00000"` + LoginVO 类型 + refreshToken 自动刷新                       |
-| **构建优化**   | Vite manualChunks 分割（vue-vendor/element-vendor/vxe-vendor）+ chunk hash 缓存                          |
-| **国际化**     | 8 子应用 × zh-CN/en-US 双语 + 业务字段翻译 + Element Plus/dayjs 语言包                                   |
-| **调试工具**   | 配套 Chrome MV3 DevTools 扩展（chrome/），实时查看内核连接、沙箱状态、事件日志                           |
+| 特性             | 说明                                                                                                     |
+| ---------------- | -------------------------------------------------------------------------------------------------------- |
+| **微前端架构**   | micro-kernel ESM 直引隔离 + 按需预加载（hover/idle/route/frequency 四策略）+ 全局状态通信（globalState） |
+| **多级沙箱**     | 快照沙箱（默认）/ Proxy 沙箱 / iframe 沙箱可选，按子应用配置切换                                         |
+| **版本与灰度**   | 子应用构建产出 `version.json` / manifest，支持版本管理、按 userId 灰度分流（canary）                     |
+| **资源调度**     | keep-alive + LRU 淘汰 + TTL + 内存压力释放 + 可见性自动释放                                              |
+| **错误降级**     | 分级降级 + 自动重试 + fallback 渲染（error-boundary）                                                    |
+| **路由预测**     | v4.0 基于马尔可夫链的转移概率预测，配合 link-hints（preconnect/modulepreload）与 speculation-rules 预热  |
+| **公共认证包**   | `@ydsz/shared-auth` 统一 RequestClient + Auth API + Auth Store，消除多份重复代码                         |
+| **前端监控**     | `@ydsz/monitor` 错误捕获（Vue/window/Promise/资源）+ Web Vitals（LCP/FID/CLS/INP/FCP/TTFB）              |
+| **主题切换**     | auto/light/dark 暗黑模式 + design-token 语义变量适配 + 系统偏好跟随                                      |
+| **API 对齐**     | 统一 `/api/*` 路径 + `successCode="A00000"` + LoginVO 类型 + refreshToken 自动刷新                       |
+| **构建优化**     | Vite manualChunks 分割（vue-vendor/vxe-vendor 等）+ chunk hash 缓存                                      |
+| **版本更新闭环** | 发版检测 → 可操作通知（立即刷新 / 延迟到下次切换生效）+ manifest 缓存清理（v4.5）                        |
+| **单例自检**     | importmap 注入共享依赖指纹，bootstrap 校验 Vue/Pinia/Vue Router 同源唯一实例（v4.5）                     |
+| **国际化**       | 9 子应用 × zh-CN/en-US 双语 + 业务字段翻译 + dayjs 语言包                                                |
+| **调试工具**     | 配套 Chrome MV3 DevTools 扩展（chrome/），实时查看内核连接、沙箱状态、事件日志                           |
 
 ## 系统架构
 
 YDSZ 是一套前后端分离的全栈微服务架构。前端
 [ydsz-micro](https://gitee.com/njydsz/ydsz-micro) 采用 pnpm + turbo
 monorepo，以自研 micro-kernel 微前端内核（manifest + 原生 ESM dynamic import +
-importmap，ADR-001 明确否决 qiankun）整合 8 个 Vue
+importmap，ADR-001 明确否决 qiankun）整合 9 个 Vue
 3 子应用，并基于后端 OpenAPI 契约自动生成类型安全 SDK 与错误码，用 CI 漂移门禁守住前后端边界。后端
 [ydsz-cloud](https://gitee.com/njydsz/ydsz-cloud) 基于 JDK 21 + Spring Boot
 4.1.0，由 ydsz-gateway（12 个全局过滤器、Nacos 动态路由）统一入口，按六层 DDD 同构拆分 8 个业务服务，共享 30 个 ydsz-common 公共子模块，底层依托 Nacos、PostgreSQL、Redis、RocketMQ 与 MinIO，并以 SkyWalking、ELK 与 Prometheus/Grafana 构建可观测体系。
@@ -103,7 +106,7 @@ ydsz-micro/
 ├── main/                              # 主应用（微前端宿主 @ydsz/main-web）
 │   ├── src/
 │   │   ├── 注册表 MICRO_APPS                  # micro-kernel 子应用注册配置
-│   │   ├── adapter/                  # Element Plus 组件适配器
+│   │   ├── adapter/                  # YDSZ UI 组件适配器
 │   │   ├── api/                      # 核心 API（auth/user/menu）
 │   │   ├── layouts/                  # 布局（basic + auth）
 │   │   ├── router/                   # 主路由 + 守卫 + 子应用路由
@@ -112,9 +115,10 @@ ydsz-micro/
 │   │   ├── locales/                  # 国际化
 │   │   └── preferences.ts            # 偏好覆盖
 │   └── ...
-├── apps/                              # 8 个业务子应用
+├── apps/                              # 9 个业务微应用（另含 docs-site 文档站，不注册进内核）
 │   ├── userinfo-web/                # 用户中心 → YDSZ-userinfo:9002
 │   ├── system-web/                  # 系统管理 → YDSZ-system:9001
+│   ├── generator-web/               # 代码生成 → YDSZ-generator
 │   ├── message-web/                 # 消息中心 → YDSZ-message:9004
 │   ├── cronjob-web/                 # 定时任务 → YDSZ-cronjob:9006
 │   ├── workflow-web/                # 工作流引擎 → YDSZ-workflow:9005
@@ -391,7 +395,7 @@ YDSZ 微前端中后台底座的对标竞品均为 Gitee 上的 Java/Spring 系�
 | **JeecgBoot**   | 企业级 AI 低代码平台（低代码 + 零代码双模式）                             | https://gitee.com/jeecg/JeecgBoot    |
 
 **差异化要点**：上述竞品普遍为「后端全家桶 + 单体/微服务」形态，YDSZ 的核心差异在
-**Vue 3 微前端架构**（`micro-kernel` + 8 个独立部署子应用）、**agent-web AI
+**Vue 3 微前端架构**（`micro-kernel` + 9 个独立部署子应用）、**agent-web AI
 Agent 原生**、**可观测性**（火焰图 / 时间线 / 内存趋势，ADR-006）与
 **可访问性**（可访问性基线，ADR-005）；**信创适配**（国密、达梦 / 人大金仓等国产库）为对标中普遍具备、YDSZ 尚待补齐的能力。
 

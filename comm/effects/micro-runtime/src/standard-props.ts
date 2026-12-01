@@ -114,6 +114,13 @@ export interface StandardMicroProps extends MountProps {
   basename: string;
   /** 挂载容器 DOM 元素 */
   container: HTMLElement;
+  /**
+   * Shadow DOM 档注入的 ShadowRoot（v4.5 P1-04，实验性）。
+   *
+   * `sandbox='shadow'` 时存在；子应用的弹层 / 下拉 / Dialog 需要挂载到
+   * shadow 树内才能正确显示，可用它作为 teleport 目标。
+   */
+  shadowRoot?: ShadowRoot;
 
   // --- 沙箱 ---
   /** 沙箱类型 */
