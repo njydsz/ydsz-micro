@@ -82,6 +82,24 @@ export interface AlertRulePutDTO {
 }
 
 /**
+ * 操作审计日志分页查询 Query（P0-1 PageQuery 统一接入）。
+ *
+ * 替代 AuditLogController 中原始 `int pageNum, int size` 参数，
+ * 统一继承 PageQuery，获得分页校验、结构化排序、深度分页风险评估等能力。
+ */
+export interface AuditLogQuery {
+  serialVersionUID?: number;
+  /** 操作行为编码（可选，对应 AuditAction 枚举值） */
+  action?: number;
+  /** 操作人姓名（可选） */
+  operatorName?: string;
+  /** 开始时间（可选） */
+  startTime?: string;
+  /** 结束时间（可选） */
+  endTime?: string;
+}
+
+/**
  * 任务集群漂移 DTO（P2-5）。
  *
  * 将一个或多个任务从当前集群迁移到目标集群。迁移流程：
@@ -186,13 +204,15 @@ export interface DagDefinitionDTO {
 }
 
 /**
- * SaveCodeDTO（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
+ * 事件存储分页查询 Query（P0-1 PageQuery 统一接入）。
  *
- * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
- * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
+ * 替代 EventStoreController 中原始 `int pageNum, int size` 参数，
+ * 统一继承 PageQuery，获得分页校验、结构化排序、深度分页风险评估等能力。
  */
-export interface SaveCodeDTO {
-  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
+export interface EventStoreQuery {
+  serialVersionUID?: number;
+  /** 事件类型（可选，如 JOB_CREATED、JOB_TRIGGERED） */
+  eventType?: string;
 }
 
 /**
@@ -454,13 +474,33 @@ export interface JobBatchUpdateDTO {
 }
 
 /**
- * HttpServletResponse（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
+ * 任务分页查询 Query（P0-1 PageQuery 统一接入）。
  *
- * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
- * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
+ * 替代 JobController 中原始 `int pageNum, int size` 参数，
+ * 统一继承 PageQuery，获得分页校验、结构化排序、深度分页风险评估等能力。
  */
-export interface HttpServletResponse {
-  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
+export interface JobQuery {
+  serialVersionUID?: number;
+  /** 关键字（任务名/JOB_KEY/Handler 模糊匹配，可选） */
+  keyword?: string;
+  /** 状态过滤（NORMAL/PAUSED/STOPPED，可选） */
+  status?: string;
+  /** 分组过滤（可选） */
+  group?: string;
+}
+
+/**
+ * 任务执行日志分页查询 Query（P0-1 PageQuery 统一接入）。
+ *
+ * 替代 JobController 中原始 `int pageNum, int size` 参数，
+ * 统一继承 PageQuery，获得分页校验、结构化排序、深度分页风险评估等能力。
+ */
+export interface JobLogQuery {
+  serialVersionUID?: number;
+  /** 任务 JOB_KEY 过滤（可选） */
+  jobKey?: string;
+  /** 状态过滤（SUCCESS/FAILED/TIMEOUT，可选） */
+  status?: string;
 }
 
 /**
@@ -629,24 +669,30 @@ export interface JobAlertLogVO {
 }
 
 /**
- * 审计日志视图对象（P1-14 操作审计视图）。
+ * 审计日志视图对象（管理后台）
  *
- * 用于前端展示操作审计轨迹，包含操作人、操作行为、操作对象、时间、结果等关键信息。
+ * 用于替代 com.njydsz.common.audit.domain.AuditLog 实体直接暴露给前端，
+ * 仅包含审计列表查询所需的展示字段，避免泄露 requestParams / responseResult /
+ * diffBeforeSnapshot / diffAfterSnapshot 等敏感或大字段。
+ * 数据来源：由 com.njydsz.common.audit.domain.AuditLog 经 `toVO`/`toVOList` 转换而来。
  */
 export interface AuditLogVO {
-  serialVersionUID?: number;
-  /** 审计记录 ID */
+  /** 审计记录唯一标识（雪花算法生成） */
   id?: string;
   /** 审计类型编码 */
   auditType?: number;
   /** 操作行为编码 */
   action?: number;
+  /** 审计状态编码 */
+  status?: number;
   /** 模块名称 */
   module?: string;
   /** 操作内容描述 */
   content?: string;
-  /** 业务流水号（通常为 jobKey 或 jobId） */
+  /** 业务流水号 */
   businessNo?: string;
+  /** 操作人 ID */
+  operatorId?: string;
   /** 操作人姓名 */
   operatorName?: string;
   /** 操作时间 */
@@ -657,6 +703,10 @@ export interface AuditLogVO {
   costTime?: number;
   /** 链路追踪 ID */
   traceId?: string;
+  /** 应用标识 */
+  appKey?: string;
+  /** 租户 ID */
+  tenantId?: string;
 }
 
 /**
@@ -1076,23 +1126,53 @@ export interface JobLogVO {
 }
 
 /**
- * SaveResult（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
+ * 异步导出任务视图对象（YDIZ-DDD-007：server/web 层禁用 domain Entity）。
  *
- * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
- * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
+ * 用于 Controller 层返回任务详情与列表，字段与 {@link
+ * com.njydsz.cronjob.domain.entity.export.ExportTask} 对齐但不参与持久化。
  */
-export interface SaveResult {
-  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
-}
-
-/**
- * ValidateResult（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
- *
- * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
- * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
- */
-export interface ValidateResult {
-  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
+export interface ExportTaskVO {
+  serialVersionUID?: number;
+  /** 主键 ID */
+  id?: string;
+  /** 来源模块标识 */
+  module?: string;
+  /** 任务名称 */
+  taskName?: string;
+  /** 导出任务类型 */
+  taskType?: string;
+  /** 任务参数（JSON） */
+  params?: string;
+  /** 当前进度百分比 0-100 */
+  progressPercent?: number;
+  /** 失败原因 */
+  errorMessage?: string;
+  /** 生成文件名称 */
+  fileName?: string;
+  /** 文件大小（字节） */
+  fileSize?: number;
+  /** 存储桶名 */
+  storageBucket?: string;
+  /** 存储键 */
+  storageKey?: string;
+  /** MIME 类型 */
+  mimeType?: string;
+  /** 临时下载链接 */
+  downloadUrl?: string;
+  /** 过期时间 */
+  expireAt?: string;
+  /** 开始处理时间 */
+  startedAt?: string;
+  /** 完成时间 */
+  completedAt?: string;
+  /** 状态（PENDING/PROCESSING/SUCCEEDED/FAILED/CANCELED） */
+  status?: string;
+  /** 租户 ID */
+  tenantId?: string;
+  /** 创建时间 */
+  createdAt?: string;
+  /** 更新时间 */
+  updatedAt?: string;
 }
 
 /**

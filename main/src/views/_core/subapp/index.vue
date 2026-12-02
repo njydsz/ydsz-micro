@@ -29,17 +29,31 @@ import { onMounted, onUnmounted, ref } from 'vue';
 import { $t } from '@ydsz/locales';
 import { useRoute } from 'vue-router';
 
-import type { MicroAppConfig } from '@ydsz/micro-runtime';
+import type { MicroAppConfig, MicroRuntime } from '@ydsz/micro-runtime';
 
 import { createLogger } from '@ydsz-core/shared/utils';
-
-import { microRuntime } from '#/bootstrap';
 
 import { useSubAppPhase } from './composables/use-subapp-phase';
 import { useSkeletonResolver } from './composables/use-skeleton-resolver';
 
 /** 模块级日志器 */
 const logger = createLogger('SubAppContainer');
+
+/**
+ * 延迟加载 microRuntime（与 use-tabbar-micro-sync 同模式）。
+ *
+ * 避免「本组件 → #/bootstrap → 路由/视图」初始化期循环依赖导致的
+ * TDZ / `microRuntime is not defined`：运行时仅在 onMounted 阶段取用。
+ */
+let runtimePromise: null | Promise<null | MicroRuntime> = null;
+function loadMicroRuntime(): Promise<null | MicroRuntime> {
+  if (!runtimePromise) {
+    runtimePromise = import('#/bootstrap')
+      .then((m) => (m.microRuntime as null | MicroRuntime) ?? null)
+      .catch(() => null);
+  }
+  return runtimePromise;
+}
 
 defineOptions({
   name: 'SubAppContainer',
@@ -71,16 +85,16 @@ const {
  * 触发内核 beforeLoad → mount 流程重新执行。
  * P2-2: 错误遮罩增加「重新加载」按钮。
  */
-function handleRetry(): void {
+async function handleRetry(): Promise<void> {
   const appName = state.activeAppName.value;
+  const microRuntime = await loadMicroRuntime();
   if (!appName || !microRuntime) return;
   // 1. 重置错误阶段为 idle，让错误遮罩消失
   setPhase('idle', appName);
   // 2. 通过 router 重新导航到相同路径，触发内核重新加载子应用
   const currentPath = route.fullPath;
-  void microRuntime.unmountApp(appName).then(() => {
-    microRuntime!.navigateTo(currentPath);
-  });
+  await microRuntime.unmountApp(appName);
+  microRuntime.navigateTo(currentPath);
 }
 
 /** 骨架屏组件解析（computed 自动追踪 route.path，无需手动 watch） */
@@ -115,94 +129,97 @@ function showSkeleton(): boolean {
 }
 
 onMounted(() => {
-  if (!microRuntime) {
-    // 内核尚未初始化（理论上 bootstrap 已同步注册，防御性处理）
-    logger.warn('microRuntime not ready');
-    return;
-  }
+  void (async () => {
+    const microRuntime = await loadMicroRuntime();
+    if (!microRuntime) {
+      // 内核尚未初始化（理论上 bootstrap 已同步注册，防御性处理）
+      logger.warn('microRuntime not ready');
+      return;
+    }
 
-  // beforeLoad: 子应用开始加载 ESM 模块（10%）
-  unsubscribers.push(
-    microRuntime.addLifecycleHook('beforeLoad', (app: MicroAppConfig) => {
-      setPhase('loading', app.name);
-      // 启动 800ms 延迟骨架屏定时器，mounted 后清除
-      showDelayedSkeleton.value = false;
-      clearTimeout(skeletonDelayTimer);
-      skeletonDelayTimer = window.setTimeout(() => {
-        if (['loading', 'loaded', 'mounting'].includes(state.phase.value)) {
-          showDelayedSkeleton.value = true;
+    // beforeLoad: 子应用开始加载 ESM 模块（10%）
+    unsubscribers.push(
+      microRuntime.addLifecycleHook('beforeLoad', (app: MicroAppConfig) => {
+        setPhase('loading', app.name);
+        // 启动 800ms 延迟骨架屏定时器，mounted 后清除
+        showDelayedSkeleton.value = false;
+        clearTimeout(skeletonDelayTimer);
+        skeletonDelayTimer = window.setTimeout(() => {
+          if (['loading', 'loaded', 'mounting'].includes(state.phase.value)) {
+            showDelayedSkeleton.value = true;
+          }
+        }, 800);
+      }),
+    );
+
+    // afterLoad: ESM 模块加载完成、LifecycleExports 就绪（60%）
+    unsubscribers.push(
+      microRuntime.addLifecycleHook('afterLoad', (app: MicroAppConfig) => {
+        if (state.activeAppName.value === app.name) {
+          setPhase('loaded', app.name);
         }
-      }, 800);
-    }),
-  );
+      }),
+    );
 
-  // afterLoad: ESM 模块加载完成、LifecycleExports 就绪（60%）
-  unsubscribers.push(
-    microRuntime.addLifecycleHook('afterLoad', (app: MicroAppConfig) => {
-      if (state.activeAppName.value === app.name) {
-        setPhase('loaded', app.name);
-      }
-    }),
-  );
+    // beforeMount: mount() 即将调用（75%）
+    unsubscribers.push(
+      microRuntime.addLifecycleHook('beforeMount', (app: MicroAppConfig) => {
+        if (state.activeAppName.value === app.name) {
+          setPhase('mounting', app.name);
+        }
+      }),
+    );
 
-  // beforeMount: mount() 即将调用（75%）
-  unsubscribers.push(
-    microRuntime.addLifecycleHook('beforeMount', (app: MicroAppConfig) => {
-      if (state.activeAppName.value === app.name) {
-        setPhase('mounting', app.name);
-      }
-    }),
-  );
+    // afterMount: 子应用 mount() 完成，DOM 已挂载（100%）
+    unsubscribers.push(
+      microRuntime.addLifecycleHook('afterMount', (app: MicroAppConfig) => {
+        setPhase('mounted', app.name);
+        mountKey.value = app.name;
+        // 清除延迟骨架屏定时器
+        clearTimeout(skeletonDelayTimer);
+        showDelayedSkeleton.value = false;
+        // 触发淡入动画
+        isFadingIn.value = true;
+        window.setTimeout(() => {
+          isFadingIn.value = false;
+        }, 300);
+        // 100% 后短暂保持，再切回 idle 以便复用
+        clearTimeout(mountedResetTimer);
+        mountedResetTimer = window.setTimeout(() => {
+          if (state.phase.value === 'mounted') setPhase('idle');
+        }, 300);
+      }),
+    );
 
-  // afterMount: 子应用 mount() 完成，DOM 已挂载（100%）
-  unsubscribers.push(
-    microRuntime.addLifecycleHook('afterMount', (app: MicroAppConfig) => {
-      setPhase('mounted', app.name);
-      mountKey.value = app.name;
-      // 清除延迟骨架屏定时器
-      clearTimeout(skeletonDelayTimer);
-      showDelayedSkeleton.value = false;
-      // 触发淡入动画
-      isFadingIn.value = true;
-      window.setTimeout(() => {
-        isFadingIn.value = false;
-      }, 300);
-      // 100% 后短暂保持，再切回 idle 以便复用
-      clearTimeout(mountedResetTimer);
-      mountedResetTimer = window.setTimeout(() => {
-        if (state.phase.value === 'mounted') setPhase('idle');
-      }, 300);
-    }),
-  );
+    // afterUnmount: 子应用卸载完成（切换中的过渡态）
+    unsubscribers.push(
+      microRuntime.addLifecycleHook('afterUnmount', (app: MicroAppConfig) => {
+        // 离开前的 snapshot 由 page-cache 内部 flush 自动捕获（无需手动）
+        // 若当前激活应用仍是被卸载的应用，进入 unmounting 过渡
+        if (state.activeAppName.value === app.name) {
+          setPhase('unmounting', null);
+          mountKey.value = 'empty';
+        }
+      }),
+    );
 
-  // afterUnmount: 子应用卸载完成（切换中的过渡态）
-  unsubscribers.push(
-    microRuntime.addLifecycleHook('afterUnmount', (app: MicroAppConfig) => {
-      // 离开前的 snapshot 由 page-cache 内部 flush 自动捕获（无需手动）
-      // 若当前激活应用仍是被卸载的应用，进入 unmounting 过渡
-      if (state.activeAppName.value === app.name) {
-        setPhase('unmounting', null);
-        mountKey.value = 'empty';
-      }
-    }),
-  );
+    // error: 加载或挂载失败
+    unsubscribers.push(
+      microRuntime.addLifecycleHook('error', (app: MicroAppConfig, err: unknown) => {
+        clearTimeout(skeletonDelayTimer);
+        showDelayedSkeleton.value = false;
+        setError(err, app.name);
+      }),
+    );
 
-  // error: 加载或挂载失败
-  unsubscribers.push(
-    microRuntime.addLifecycleHook('error', (app: MicroAppConfig, err: unknown) => {
-      clearTimeout(skeletonDelayTimer);
-      showDelayedSkeleton.value = false;
-      setError(err, app.name);
-    }),
-  );
-
-  // 兜底：若初始路由已命中子应用但 beforeLoad 触发晚于组件挂载，
-  // 通过当前激活应用名回填一次状态
-  const active = microRuntime.getActiveAppName();
-  if (active && state.phase.value === 'idle') {
-    setPhase('mounted', active);
-    mountKey.value = active;
-  }
+    // 兜底：若初始路由已命中子应用但 beforeLoad 触发晚于组件挂载，
+    // 通过当前激活应用名回填一次状态
+    const active = microRuntime.getActiveAppName();
+    if (active && state.phase.value === 'idle') {
+      setPhase('mounted', active);
+      mountKey.value = active;
+    }
+  })();
 });
 
 onUnmounted(() => {

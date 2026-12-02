@@ -32,8 +32,11 @@ iframe 三档矩阵，其中 iframe 为 experimental。本次评估发现三个�
 
 ## 决策
 
-**实施进度（2026-12-01）**：类型层（`SandboxType='shadow'`）、策略（`ShadowSandboxStrategy`）、容器与样式迁入（`shadow-container.ts`）、挂载注入（`mountProps.shadowRoot`，供弹层定向）已实现并附单测；构建期 CSS 逃逸上报（P1-05）同步落地。尚待完成：在 agent-web 或新建 demo 子应用上开启
-`sandbox:'shadow'` 做真机灰度（验收标准第 1 条）。
+**实施进度（2026-12-01）**：类型层（`SandboxType='shadow'`）、策略（`ShadowSandboxStrategy`）、容器与样式迁入（`shadow-container.ts`）、挂载注入（`mountProps.shadowRoot`，供弹层定向）已实现；验收级验证已补齐：`shadow-lifecycle.test.ts`
+用真实 `activateApp/deactivateApp`
+驱动 shadow 档（3/3 通过，含 snapshot 对照组），确认子应用渲染进 ShadowRoot、`container/shadowRoot`
+注入正确、卸载后宿主零残留。构建期 CSS 逃逸上报（P1-05）同步落地。尚待完成：在 agent-web 或新建 demo 子应用上开启
+`sandbox:'shadow'` 做 UI 真机回归（Dialog/Dropdown/Tooltip/Message）。
 
 采纳 **方案 A**，并对矩阵做如下修订（ADR-007 的补充/部分替代）：
 

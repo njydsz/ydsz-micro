@@ -173,22 +173,7 @@ export interface ConfigPageQuery {
 }
 
 /**
- * 系统配置创建/更新 DTO
- *
- * 对应 `ydsz_sys_config` 表的写入参数，是「系统配置中心」创建 / 更新接口的入参载体。 创建时 `id` 为空（由雪花算法自动生成），更新时
- * `id` 必填。
- * P1-5 字段重叠处理：本类与 ConfigVO 字段完全一致，遵循《云顶编码规范》"VO 兼 DTO"模式（字段无差异时不作三分离）。 作为
- * Repository 层的写入契约存在，避免 infra 层直接依赖 ConfigVO（保持分层边界清晰）。
- * 维护约定：新增字段时需同步 ConfigVO，确保两者结构一致。
- * 字段语义：
- * `configGroup` — 配置分组，按业务域分类管理
- * `configKey` — 配置键，同组内唯一标识
- * `configValue` — 配置值
- * `valueType` — 值类型: STRING/NUMBER/BOOLEAN/JSON
- * `defaultValue` — 默认值（配置未设置时使用）
- * `public` — 是否对前端公开: true 公开 / false 仅后端
- * `sort` — 排序序号
- * `status` — 启用状态: ENABLED/DISABLED
+ * ConfigDTO（数据传输对象）：后端未提供类注释，建议在 Java 侧补充 Javadoc
  */
 export interface ConfigDTO {
   id?: string;
@@ -244,16 +229,6 @@ export interface ConfigVO {
   isPublic?: boolean;
   sort?: number;
   status?: string;
-}
-
-/**
- * HttpServletResponse（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
- *
- * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
- * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
- */
-export interface HttpServletResponse {
-  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
 }
 
 /**
@@ -414,6 +389,150 @@ export interface EntityVersionPageQuery {
 }
 
 /**
+ * 特性开关管理分页查询参数（ydsz-system-domain）。
+ */
+export interface FeatureFlagPageQuery {
+  /** 默认每页条数 */
+  DEFAULT_PAGE_SIZE?: number;
+  /** 页码（从 1 开始） */
+  pageNum?: number;
+  /** 每页条数（1-100） */
+  pageSize?: number;
+  /** 开关键模糊搜索（可选） */
+  flagKey?: string;
+  /** 开关名称模糊搜索（可选） */
+  flagName?: string;
+  /** 开关类型精确匹配（可选） */
+  flagType?: string;
+  /** 启用状态精确匹配（可选） */
+  status?: string;
+}
+
+/**
+ * 特性开关保存/更新 DTO（ydsz-system-domain）。
+ *
+ * 创建 / 更新特性开关的请求体，必填字段施加 JSR-303 校验注解。
+ */
+export interface FeatureFlagDTO {
+  /** 主键 ID（创建时由后端自动生成，更新时必填） */
+  id?: string;
+  /** 开关键（全局唯一，必填，正则开头字母+数字/下划线/点） */
+  flagKey?: string;
+  /** 开关名称 */
+  flagName?: string;
+  /** 开关类型: BOOLEAN / STRING / JSON */
+  flagType?: string;
+  /** 默认值 */
+  defaultValue?: string;
+  /** 当前生效值 */
+  currentValue?: string;
+  /** 描述 */
+  description?: string;
+  /** 启用状态: ENABLED / DISABLED */
+  status?: string;
+}
+
+/**
+ * 统一搜索请求
+ *
+ * 封装所有搜索引擎通用的搜索参数，包括关键词、分页、排序、过滤、高亮等。 各业务模块通过 `SearchProvider` 补充特定于实体的搜索逻辑。
+ * 布尔字段遵循 YDIZ-OOP-006 规范：字段以 `is` 前缀命名，
+ * Lombok 将生成 `isXxx()` / `setXxx()` 方法（非 `getIsXxx()`），
+ * Jackson 默认命名策略将前缀 `is` 剥离后映射到 JSON 属性 `"ascending"`、`"highlight"` 等。
+ * 如需控制 JSON 序列化名称，在字段上方添加 `@JsonProperty("isAscending")` 等注解。
+ */
+export interface SearchRequest {
+  serialVersionUID?: number;
+  /** 搜索关键词 */
+  keyword?: string;
+  /** 搜索范围（实体类型列表），为空表示搜索全部 */
+  types?: string[];
+  /** 当前页码（从 1 开始） */
+  page?: number;
+  /** 每页大小 */
+  pageSize?: number;
+  /** 偏移量（跳过的记录数） */
+  offset?: number;
+  /** 排序字段 */
+  sortBy?: string;
+  /** 是否升序（默认 false 降序） */
+  isAscending?: boolean;
+  /** 是否启用高亮 */
+  isHighlight?: boolean;
+  /** 高亮前置标签 */
+  highlightPreTag?: string;
+  /** 高亮后置标签 */
+  highlightPostTag?: string;
+  /** 高亮片段最大长度 */
+  highlightFragmentSize?: number;
+  /** 是否启用模糊匹配 */
+  isFuzzy?: boolean;
+  /** 模糊匹配最小相似度 */
+  fuzzyMinSimilarity?: number;
+  /** 过滤条件列表（跨字段 AND，同字段内 OR） */
+  filters?: 'EQ' | 'NE' | 'IN' | 'NOT_IN' | 'GT' | 'LT' | 'GTE' | 'LTE' | 'BETWEEN'[];
+  /** 聚合/分面配置列表 */
+  aggregations?: SearchAggregation[];
+  /** 租户 ID（用于多租户隔离） */
+  tenantId?: string;
+  /** 用户 ID（用于数据权限过滤） */
+  userId?: string;
+  /** 用户角色列表（用于权限过滤） */
+  roles?: string[];
+  /** 部门 ID（用于权限过滤） */
+  deptId?: string;
+  /** 是否管理员（跳过数据权限过滤） */
+  isAdmin?: boolean;
+  /** 是否仅搜索标题 */
+  isTitleOnly?: boolean;
+  /** 游标（用于 keyset 分页） */
+  cursor?: string;
+}
+
+/**
+ * 搜索聚合/分面结果
+ *
+ * 封装搜索引擎返回的聚合数据，用于前端分面导航（Faceted Search）。
+ * 每个聚合对象对应一个 `field`，包含多个 Bucket（桶），
+ * 每个桶表示一个分面值及其命中数（doc count）。
+ * 典型用途：商品搜索的分类筛选、标签汇总、价格区间分布等。
+ */
+export interface SearchAggregation {
+  serialVersionUID?: number;
+  /** 聚合字段名 */
+  field?: string;
+  /** 聚合标签（如"类型"、"标签"） */
+  label?: string;
+  /** 聚合桶列表 */
+  buckets?: Bucket[];
+  /** 桶键值 */
+  key?: string;
+  /** 桶文档数 */
+  count?: number;
+}
+
+/**
+ * 聚合桶
+ */
+export interface Bucket {
+  serialVersionUID?: number;
+  /** 桶键值 */
+  key?: string;
+  /** 桶文档数 */
+  count?: number;
+}
+
+/**
+ * ClickFeedbackRequest（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
+ *
+ * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
+ * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
+ */
+export interface ClickFeedbackRequest {
+  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
+}
+
+/**
  * 配置查询请求 DTO。
  */
 export interface ConfigGetRequest {
@@ -451,6 +570,22 @@ export interface AppValidateRequest {
   appKey?: string;
   /** 应用密钥（client_secret） */
   appSecret?: string;
+}
+
+/**
+ * 分布式锁分页查询参数（ydsz-system-domain）。
+ */
+export interface LockPageQuery {
+  /** 默认每页条数 */
+  DEFAULT_PAGE_SIZE?: number;
+  /** 页码（从 1 开始） */
+  pageNum?: number;
+  /** 每页条数（1-100） */
+  pageSize?: number;
+  /** lockKey 模糊搜索（可选） */
+  lockKey?: string;
+  /** 持有者筛选（可选） */
+  owner?: string;
 }
 
 /**
@@ -698,74 +833,6 @@ export interface VariablePageQuery {
 }
 
 /**
- * 特性开关分页查询参数
- *
- * 对应 `ydsz_sys_feature_flag` 表的分页查询条件。继承自 PageQuery，自带 `pageNum` /
- * `pageSize` / `orderBy` / `sort` 等通用分页参数。
- * 字段语义：
- * `flagKey` — 开关键模糊匹配（可选）
- * `flagName` — 开关名称模糊匹配（可选）
- * `flagType` — 开关类型精确匹配（BOOLEAN / STRING / JSON，可选）
- * `status` — 启用状态精确匹配（可选）
- */
-export interface FeatureFlagPageQuery {
-  serialVersionUID?: number;
-  flagKey?: string;
-  flagName?: string;
-  flagType?: string;
-  status?: string;
-}
-
-/**
- * 特性开关创建/更新 DTO
- *
- * 对应 `ydsz_sys_feature_flag` 表的写入参数。创建时 `id` 为空（由雪花算法自动生成），更新时 `id` 必填。
- * 字段语义：
- * `flagKey` — 开关键，租户内唯一
- * `flagName` — 开关名称
- * `flagType` — 开关类型: BOOLEAN / STRING / JSON
- * `defaultValue` — 默认值
- * `currentValue` — 当前值
- * `description` — 描述
- * `status` — 启用状态: ENABLED / DISABLED
- */
-export interface FeatureFlagDTO {
-  id?: string;
-  flagKey?: string;
-  flagName?: string;
-  flagType?: string;
-  defaultValue?: string;
-  currentValue?: string;
-  description?: string;
-  status?: string;
-}
-
-/**
- * 特性开关 VO（视图对象）
- *
- * 对应 `ydsz_sys_feature_flag` 表的展示视图，是「特性开关管理」列表 / 详情接口的响应载体。
- * 字段语义：
- * `flagKey` — 开关键，业务存储 / 接口传输主键
- * `flagName` — 开关名称（前端展示文本）
- * `flagType` — 开关类型: BOOLEAN / STRING / JSON
- * `defaultValue` — 默认值（未配置时使用）
- * `currentValue` — 当前生效值
- * `status` — 启用状态: ENABLED / DISABLED
- */
-export interface FeatureFlagVO {
-  id?: string;
-  flagKey?: string;
-  flagName?: string;
-  flagType?: string;
-  defaultValue?: string;
-  currentValue?: string;
-  description?: string;
-  status?: string;
-  createdAt?: string;
-  updatedAt?: string;
-}
-
-/**
  * 系统变量创建/更新 DTO
  *
  * 对应 `ydsz_sys_variable` 表的写入参数，是「系统变量中心」创建 / 更新接口的入参载体。
@@ -848,66 +915,44 @@ export interface AppInfoVO {
 }
 
 /**
- * 审计日志实体
+ * 审计日志视图对象（管理后台）
  *
- * 封装完整的审计轨迹信息，包括操作人、行为、状态、上下文、参数、结果等。 该实体在审计切面、记录器、存储层之间传递，字段名直接映射数据库列。
- * 字段使用约束：
- * #requestParams 和 #responseResult 默认仅记录截断/脱敏后的数据， 避免日志膨胀和敏感信息泄露
- * #operatorId 从 `RequestContext` 透传，避免在审计上下文中重复存储
- * #appKey 为应用标识（合并原 appId/appCode/appName），从配置中心读取
+ * 用于替代 com.njydsz.common.audit.domain.AuditLog 实体直接暴露给前端，
+ * 仅包含审计列表查询所需的展示字段，避免泄露 requestParams / responseResult /
+ * diffBeforeSnapshot / diffAfterSnapshot 等敏感或大字段。
+ * 数据来源：由 com.njydsz.common.audit.domain.AuditLog 经 `toVO`/`toVOList` 转换而来。
  */
-export interface AuditLog {
-  serialVersionUID?: number;
+export interface AuditLogVO {
   /** 审计记录唯一标识（雪花算法生成） */
   id?: string;
-  /** 审计类型（com.njydsz.common.audit.enums.AuditType 编码） */
+  /** 审计类型编码 */
   auditType?: number;
-  /** 操作行为（com.njydsz.common.audit.enums.AuditAction 编码） */
+  /** 操作行为编码 */
   action?: number;
-  /** 审计状态（com.njydsz.common.audit.enums.AuditStatus 编码） */
+  /** 审计状态编码 */
   status?: number;
-  /** 模块名称（如用户管理、订单管理等） */
+  /** 模块名称 */
   module?: string;
-  /** 操作内容描述（经 SpEL 解析后的最终文本） */
+  /** 操作内容描述 */
   content?: string;
-  /** 业务流水号（关联业务单据，便于端到端追踪） */
+  /** 业务流水号 */
   businessNo?: string;
   /** 操作人 ID */
   operatorId?: string;
   /** 操作人姓名 */
   operatorName?: string;
-  /** 操作时间（业务方法执行时刻） */
+  /** 操作时间 */
   operationTime?: string;
   /** 请求 IP 地址 */
   ipAddress?: string;
-  /** 请求参数（已脱敏/截断） */
-  requestParams?: string;
-  /** 响应结果（已脱敏/截断；默认不记录） */
-  responseResult?: string;
-  /**
-   * 变更前快照（JSON）。
-   * 仅当 com.njydsz.common.audit.annotation.Audit#recordDiff() = true 时
-   * 在方法执行前由切面查询记录。用于 diff 追溯（如：更新前的用户信息）。
-   */
-  diffBeforeSnapshot?: string;
-  /**
-   * 变更后快照（JSON）。
-   * 方法执行后由切面捕获（含方法返回值）。与 #diffBeforeSnapshot 配合
-   * 记录完整的变更 diff。
-   */
-  diffAfterSnapshot?: string;
-  /** 错误信息（业务方法抛异常时记录） */
-  errorMessage?: string;
   /** 执行耗时（毫秒） */
   costTime?: number;
-  /** 应用标识（合并原 appId/appCode/appName，从配置中心读取） */
-  appKey?: string;
-  /** 租户 ID（多租户场景下用于数据隔离） */
-  tenantId?: string;
-  /** 链路追踪 ID（独立列，支持索引查询） */
+  /** 链路追踪 ID */
   traceId?: string;
-  /** 创建时间（审计日志落库时刻） */
-  createdAt?: string;
+  /** 应用标识 */
+  appKey?: string;
+  /** 租户 ID */
+  tenantId?: string;
 }
 
 /**
@@ -916,7 +961,6 @@ export interface AuditLog {
  * 封装审批单的完整展示信息，包括审计日志时间线（JSON 解析后填充）。
  */
 export interface ConfigApprovalVO {
-  serialVersionUID?: number;
   /** 审批单唯一 ID */
   id?: string;
   /** 审批标题 */
@@ -958,6 +1002,8 @@ export interface ConfigApprovalVO {
  * 结构化错误（#errorItems）与旧错误（#errors）并存： #errorItems 供前端精准定位错误行/字段； #errors 供旧版前端展示纯文本错误。
  */
 export interface ImportResultVO {
+  /** 错误列表初始容量 */
+  ERROR_ITEMS_INITIAL_CAPACITY?: number;
   /** 导入结果消息 */
   message?: string;
   /**
@@ -1059,6 +1105,54 @@ export interface DictTypeVO {
 }
 
 /**
+ * 业务异常错误码视图对象。
+ *
+ * 用于 `GET /system/error-codes` 端点，将全局错误码注册表（{@link
+ * com.njydsz.common.exception.code.ErrorCodeTable}）中的错误码暴露给前端/第三方系统。
+ * 前端可根据此数据自动生成错误码 → i18n 文案映射，消除手工同步 `errors.ts` 的维护成本。
+ */
+export interface ErrorCodeVO {
+  /** 错误码（如 B90001） */
+  code?: string;
+  /** i18n 消息键（如 system.config.not.found） */
+  messageKey?: string;
+  /** HTTP 状态码（如 404） */
+  httpStatus?: number;
+  /** 模块名（如 system） */
+  module?: string;
+  /** 模块描述（如 系统管理） */
+  moduleDescription?: string;
+}
+
+/**
+ * 特性开关管理视图对象（ydsz-system-domain）。
+ *
+ * 特性开关 CRUD 管理接口的响应 VO，对应前端 FeatureFlagVO。
+ */
+export interface FeatureFlagVO {
+  /** 主键 ID */
+  id?: string;
+  /** 开关键（全局唯一） */
+  flagKey?: string;
+  /** 开关名称 */
+  flagName?: string;
+  /** 开关类型: BOOLEAN / STRING / JSON */
+  flagType?: string;
+  /** 默认值 */
+  defaultValue?: string;
+  /** 当前生效值 */
+  currentValue?: string;
+  /** 描述 */
+  description?: string;
+  /** 启用状态: ENABLED / DISABLED */
+  status?: string;
+  /** 创建时间 (ISO-8601) */
+  createdAt?: string;
+  /** 更新时间 (ISO-8601) */
+  updatedAt?: string;
+}
+
+/**
  * 前端初始化聚合响应 VO
  *
  * 聚合前端初始化所需的数据，减少前端启动时的请求次数。
@@ -1077,6 +1171,119 @@ export interface FrontendInitVO {
   tenantId?: string;
   /** 当前用户 ID */
   userId?: string;
+}
+
+/**
+ * 统一搜索响应
+ */
+export interface SearchResponse {
+  serialVersionUID?: number;
+  /** 搜索结果列表 */
+  hits?: SearchHit[];
+  /** 总匹配数 */
+  total?: number;
+  /** 当前页码 */
+  page?: number;
+  /** 每页大小 */
+  pageSize?: number;
+  /** 搜索耗时（毫秒） */
+  tookMs?: number;
+  /** 聚合结果列表 */
+  aggregations?: SearchAggregation[];
+  /** 搜索建议（"您是不是要找"） */
+  suggestion?: 'AUTOCOMPLETE' | 'DID_YOU_MEAN' | 'HOT_SEARCH';
+  /** 使用的搜索引擎名称 */
+  engine?: string;
+  /** 是否为降级结果 */
+  isDegraded?: boolean;
+  /** P3-21: 下一页游标（为空表示无更多数据） */
+  nextCursor?: string;
+  /** P5-13: 各阶段耗时详情（毫秒），用于可观测性分析与性能诊断 */
+  timing?: Record<string, number>;
+  /** Phase 3-U2: 错误信息（null 表示请求成功；非 null 表示限流 / 参数错 / 引擎故障） */
+  error?: SearchError;
+}
+
+/**
+ * 搜索命中条目
+ */
+export interface SearchHit {
+  serialVersionUID?: number;
+  /** 文档 ID */
+  id?: string;
+  /** 实体类型（project/contract/wiki/...） */
+  type?: string;
+  /** 标题 */
+  title?: string;
+  /** 副标题 */
+  subtitle?: string;
+  /** 摘要/片段 */
+  snippet?: string;
+  /** 内容高亮片段（HTML 格式，含 &lt;em&gt; 标签） */
+  highlight?: string;
+  /** 匹配分数（越高越相关） */
+  score?: number;
+  /** 跳转路径（前端路由） */
+  path?: string;
+  /** 状态 */
+  status?: string;
+  /** 标签列表 */
+  tags?: string[];
+  /** 扩展字段 */
+  metadata?: Record<string, Record<string, unknown>>;
+  /** 创建时间（ISO 格式字符串） */
+  createdAt?: string;
+  /** 更新时间（ISO 格式字符串） */
+  updatedAt?: string;
+}
+
+/**
+ * 搜索请求被拒绝 / 出错时的错误信息。
+ *
+ * 当 SearchResponse#error 非 `null` 时，表示请求未能正常检索（限流、参数错误、引擎故障）， 调用方应据此决定 UX 展示（如： toast 提示 vs. 展示空结果页）。
+ * 该错误码采用"不抛异常"风格返回，永不因错误码导致搜索链路抛出运行时异常。
+ */
+export interface SearchError {
+  /** 错误码（参见 SearchErrorCode） */
+  code?: number;
+  /** i18n 消息 key */
+  messageKey?: string;
+  /** 面向开发者的兜底英文描述（可用于日志，不应直接给终端用户看） */
+  detail?: string;
+}
+
+/**
+ * 分布式锁视图对象（ydsz-system-domain）。
+ *
+ * 展示锁的运维关键信息，用于前端列表渲染。
+ */
+export interface LockVO {
+  /** 锁 Key（不含 "lock:" 前缀） */
+  lockKey?: string;
+  /** 持有者类别（基于 key 前缀自动分类） */
+  owner?: string;
+  /** 获取时间（由前端基于当前时间推算显示） */
+  acquiredAt?: string;
+  /** 过期时间（由前端基于 TTL 推算显示） */
+  expiresAt?: string;
+  /** 剩余 TTL（毫秒） */
+  remainingTtlMs?: number;
+  /** 可重入次数（当前版本默认 1，预留扩展） */
+  reentrantCount?: number;
+}
+
+/**
+ * 分布式锁统计视图对象（ydsz-system-domain）。
+ *
+ * 展示锁统计快照：活跃数/超时数/持有者分布。
+ */
+export interface LockStatsVO {
+  /** 活跃锁数量 */
+  activeLockCount?: number;
+  /** 已超时锁数量 */
+  expiredCount?: number;
+  /** 持有者分布（类别 → 锁数量） */
+  ownerDistribution?: Record<string, number>;
 }
 
 /**

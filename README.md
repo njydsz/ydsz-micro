@@ -252,7 +252,8 @@ server: {
     '/api': {
       target: 'http://localhost:9000',  // Gateway
       changeOrigin: true,
-      rewrite: (path) => path.replace(/^\/api/, ''),
+      // 注意：不要配置 rewrite 剥掉 /api —— 网关 StripPrefix=1 已负责剥离，
+      // 代理再剥一次会导致全量 404（与 main/vite.config.mts 保持一致）
       ws: true,
     },
   },
@@ -304,25 +305,32 @@ check-circular）与契约/错误码漂移校验；`commit-msg`
 执行 Commitlint；`post-merge` 自动 `pnpm install`。
 
 CI（GitHub Actions）：`verify` job（lint / stylelint / type-check /
-check-circular / check-dep / check-standard / check:i18n /
-sync:shared-deps:check）PR 必跑；`contract` job（`gen-contract.py --check` +
-`gen-error-codes.mjs --check`，经 `YDSZ_CLOUD_ROOT` 检出后端）PR 必跑；`bundle`
-job（构建 main-web + `check:size` +
-`vsh:check-bundle`，PR 必跑）；另有依赖安全审计与密钥扫描 job。
+type-check:self-test / check-circular / check-dep / check-standard /
+单元测试+覆盖率 / check:i18n / sync:shared-deps:check）与 `wiring` job
+（base / nginx / 令牌 / helpers / exports / tpl / 沙箱边界 / 组件体积等
+17 项接线自检）PR 必跑；`contract` job（`gen-contract.py --check` +
+`gen-error-codes.mts --check` + 破坏性变更检测，经 `YDSZ_CLOUD_ROOT`
+检出后端）PR 必跑；`accessibility` / `e2e` / `visual` job（axe WCAG /
+Playwright 关键旅程 / 截图基线）PR 必跑；`bundle` job（构建全部 10 个 web
+应用 + `check:size` + `vsh:check-bundle`，PR 必跑）；另有依赖安全审计与
+密钥扫描 job。
 
 ## 测试体系
 
-> 按云顶编码规范 §16.10，本仓库**禁止包含测试代码**（单元/E2E/视觉回归等均不落地）。原 Vitest
-> / Playwright / Lighthouse CI 相关脚本与配置已全量移除，质量保障由「ESLint +
-> Stylelint + type-check + vsh 三件套 + 契约/错误码漂移校验」五类静态门禁承担：
+> 按云顶编码规范 §16.10 分阶段推行：第一阶段高复用组件 + 工具函数单测（Vitest），第二阶段子应用核心业务组件，第三阶段页面级集成（Playwright），第四阶段无障碍冒烟（axe WCAG 2.1 AA）。测试代码真实存在并已接入 CI（`.github/workflows/ci.yml` 的 `verify` / `accessibility` / `e2e` / `visual` job），早期"禁止测试代码"的口径已废弃：
 
-| 门禁         | 命令                           | 覆盖范围                                        | 状态      |
-| ------------ | ------------------------------ | ----------------------------------------------- | --------- |
-| 代码规范     | `pnpm lint` / `pnpm stylelint` | ESLint + Stylelint 零告警                       | ✅ 已落地 |
-| 类型检查     | `pnpm type-check`              | 全仓 TypeScript 类型检查（含 SFC 声明生成链）   | ✅ 已落地 |
-| 架构守护     | `pnpm vsh:check-arch` 等       | 依赖合规 / 循环依赖 / 产物预算（vsh 三件套）    | ✅ 已落地 |
-| 契约对齐     | `pnpm gen:contract:check`      | API 契约对齐（静态提取基线 `--check` 校验漂移） | ✅ 已落地 |
-| 国际化一致性 | `pnpm check:i18n`              | i18n key 一致性校验                             | ✅ 已落地 |
+| 门禁         | 命令                                | 覆盖范围                                                     | 状态      |
+| ------------ | ----------------------------------- | ------------------------------------------------------------ | --------- |
+| 单元测试     | `pnpm test:unit` / `test:coverage`  | Vitest 3.x + Vue Test Utils（高复用组件 / 工具函数优先）     | ✅ 已落地 |
+| 页面集成     | `pnpm test:e2e:smoke`               | Playwright 关键旅程端到端冒烟（独立 fixture，无需后端鉴权）  | ✅ 已落地 |
+| 无障碍       | `pnpm test:a11y`                    | axe-core WCAG 2.1 AA 冒烟（critical / serious 阻断）          | ✅ 已落地 |
+| 视觉回归     | `pnpm test:visual`                  | Playwright 截图基线对比（maxDiffPixelRatio ≤ 0.01）          | ✅ 已落地 |
+| 性能测试     | `pnpm test:perf`                    | Playwright perf 采样（见 `performance.yml`）                  | ✅ 已落地 |
+| 代码规范     | `pnpm lint` / `pnpm stylelint`      | ESLint + Stylelint 零告警                                    | ✅ 已落地 |
+| 类型检查     | `pnpm type-check`                   | turbo 编排 + 棘轮基线（`conf/typecheck-baseline.json` 只许降） | ✅ 已落地 |
+| 架构守护     | `pnpm vsh:check-arch` 等            | 依赖合规 / 循环依赖 / 产物预算（vsh 三件套）                 | ✅ 已落地 |
+| 契约对齐     | `pnpm gen:contract:check`           | API 契约对齐（静态提取基线 `--check` 校验漂移）              | ✅ 已落地 |
+| 国际化一致性 | `pnpm check:i18n`                   | i18n key 一致性校验                                          | ✅ 已落地 |
 
 ## 性能预算
 
@@ -332,12 +340,13 @@ job（构建 main-web + `check:size` +
 > Brotli/Gzip 实际传输体积对齐）。原 Lighthouse
 > CI 运行时性能采样已随 §16.10 移除。
 
-预算目标（gzip 口径）：
+当前棘轮阈值（gzip 口径，取自 `conf/budget.config.json`，只许降不许升；子应用各自登记，范围 961~2123KB）：
 
-| 目标     | 总产出  | JS 文件数 | 单 JS chunk | 单 CSS  |
-| -------- | ------- | --------- | ----------- | ------- |
-| main-web | ≤ 512KB | ≤ 50      | ≤ 384KB     | ≤ 128KB |
-| 子应用   | ≤ 384KB | ≤ 60      | ≤ 256KB     | ≤ 96KB  |
+| 目标     | 总产出   | JS 文件数 | 单 JS chunk | 单 CSS   |
+| -------- | -------- | --------- | ----------- | -------- |
+| main-web | ≤ 1180KB | ≤ 166     | ≤ 420KB     | ≤ 13KB   |
+
+> 子应用阈值（maxTotalGzipKB / maxFiles / maxChunkGzipKB）：agent 1492/121/468、cronjob 1077/119/468、generator 961/95/383、literule 1268/103/468、message 1397/127/468、nextwiki 1035/99/467、system 1069/143/473、userinfo 1080/121/468、workflow 2123/124/468。长期瘦身目标统一为 `aspirationGzipKB = 384`，达标路径是持续把 max 下调并同步刷新 baseline。
 
 参考基线（浏览器运行时体验目标）：
 

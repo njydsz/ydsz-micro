@@ -159,6 +159,8 @@ catalog:
   vue-router: ^4.5.1
   vue-tippy: ^6.7.1
   vue-tsc: ^3.0.7
+  # 组件 API 文档生成器（gen-component-docs）从正则解析升级为 SFC 类型元数据解析
+  "vue-component-meta": ^2.2.12
   vue-sfc-transformer: ^0.3.0
   vxe-pc-ui: ^4.7.12
   vxe-table: ^4.14.4

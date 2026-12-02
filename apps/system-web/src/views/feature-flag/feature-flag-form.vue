@@ -21,7 +21,7 @@ import { useI18n } from 'vue-i18n';
 
 import { showToast } from '@ydsz/notification';
 
-import { save, update } from '#/api/featureFlag';
+import { create, update } from '#/api/featureFlagAdmin';
 import type { FeatureFlagVO } from '#/api/models';
 
 const { t } = useI18n();
@@ -102,7 +102,7 @@ const [Modal, modalApi] = useYdModal({
         await update(formData);
         showToast.success(t('operationSuccess'));
       } else {
-        await save(formData);
+        await create(formData);
         showToast.success(t('operationSuccess'));
       }
       emit('success');

@@ -85,6 +85,30 @@ export function adoptSubAppStyles(shadowRoot: ShadowRoot, cssUrls: readonly stri
 }
 
 /**
+ * 按沙箱类型解析子应用挂载目标（v4.5 P1-04）。
+ *
+ * - 非 shadow 档：原样返回宿容器
+ * - shadow 档：创建/复用 Shadow Host，迁入样式后返回 ShadowRoot
+ *
+ * @param sandboxType - 沙箱类型
+ * @param container - 内核解析出的宿容器
+ * @param appName - 子应用名
+ * @param cssUrls - manifest 声明的 CSS（精确迁入）
+ * @returns 实际挂载目标（HTMLElement 或 ShadowRoot）
+ */
+export function mountSubAppToContainer(
+  sandboxType: 'snapshot' | 'proxy' | 'shadow' | 'iframe',
+  container: HTMLElement,
+  appName: string,
+  cssUrls: readonly string[] = [],
+): HTMLElement | ShadowRoot {
+  if (sandboxType !== 'shadow') return container;
+  const { target } = ensureShadowHost(container, appName);
+  adoptSubAppStyles(target, cssUrls);
+  return target;
+}
+
+/**
  * 移除 shadow 宿主与其内部迁入的样式。
  *
  * @param container - 宿容器

@@ -30,7 +30,7 @@ import { h, reactive, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { useYDSZVxeGrid } from '#/adapter/vxe-table';
-import type { AuditLog } from '#/api/models';
+import type { AuditLogVO } from '#/api/models';
 import { queryByTimeRange } from '#/api/auditAdmin';
 
 import AuditDetailDrawer from './audit-detail-drawer.vue';
@@ -85,7 +85,7 @@ const actionTagMap: Record<number, { i18nKey: string; type: string }> = {
 /** 详情抽屉引用 */
 const detailDrawerRef = ref<InstanceType<typeof AuditDetailDrawer>>();
 
-const gridOptions = reactive<VxeGridProps<AuditLog>>({
+const gridOptions = reactive<VxeGridProps<AuditLogVO>>({
   columns: [
     { type: 'seq', width: 50, title: t('common.columns.seq') },
     { field: 'id', title: t('audit.columns.id'), width: 200 },
@@ -155,7 +155,7 @@ const gridOptions = reactive<VxeGridProps<AuditLog>>({
         if (searchForm.module) params.module = searchForm.module;
         /** 后端返回 YdszResponse<PageResult<AuditLogVO>>，response 拦截器已解包至 .data */
         const res = (await queryByTimeRange(params)) as unknown as {
-          items: AuditLog[];
+          items: AuditLogVO[];
           total: number;
         };
         return { items: res.items ?? [], total: res.total ?? 0 };
@@ -167,7 +167,7 @@ const gridOptions = reactive<VxeGridProps<AuditLog>>({
 const [Grid, gridApi] = useYDSZVxeGrid({ gridOptions });
 
 /** 打开详情抽屉 */
-function handleViewDetail(row: AuditLog): void {
+function handleViewDetail(row: AuditLogVO): void {
   detailDrawerRef.value?.open(row);
 }
 

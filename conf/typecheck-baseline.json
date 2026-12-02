@@ -12,5 +12,8 @@
   "pkg/comm/constants": 226,
   "pkg/comm/effects/micro-kernel": 224,
   "pkg/comm/effects/micro-runtime": 0,
-  "pkg/comm/effects/monitor": 0
+  "pkg/comm/effects/monitor": 0,
+  "pkg/comm/@core/ui-kit/advanced-table": 0,
+  "pkg/comm/@core/ui-kit/chart-ui": 0,
+  "pkg/comm/@core/ui-kit/editor-ui": 0
 }

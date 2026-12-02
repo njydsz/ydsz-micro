@@ -16,7 +16,7 @@ defineOptions({
 import { computed, ref } from 'vue';
 
 import { useI18n } from '#/composables/use-i18n';
-import { initMultipart, uploadPart, completeMultipart, abortMultipart } from '#/api/fileMultipart';
+import { abort, complete, init, uploadPart } from '#/api/fileMultipart';
 
 const { t } = useI18n();
 
@@ -134,7 +134,7 @@ async function startUpload() {
     // Step 1: 初始化
     status.value = 'initializing';
     const key = `${props.keyPrefix}${selectedFile.value.name}`;
-    const initResult = await initMultipart({
+    const initResult = await init({
       key,
       contentType: selectedFile.value.type || 'application/octet-stream',
     });
@@ -173,7 +173,7 @@ async function startUpload() {
 
     // Step 3: 完成上传
     status.value = 'completing';
-    await completeMultipart({ uploadId: uploadId.value });
+    await complete({ uploadId: uploadId.value });
 
     status.value = 'done';
     emit('success', { uploadId: uploadId.value, key });
@@ -188,7 +188,7 @@ async function startUpload() {
 async function cancelUpload() {
   if (uploadId.value) {
     try {
-      await abortMultipart({ uploadId: uploadId.value });
+      await abort({ uploadId: uploadId.value });
     } catch {
       // 忽略中断错误
     }

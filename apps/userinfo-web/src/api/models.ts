@@ -155,26 +155,6 @@ export interface LoginDTO {
 }
 
 /**
- * HttpServletRequest（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
- *
- * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
- * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
- */
-export interface HttpServletRequest {
-  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
-}
-
-/**
- * HttpServletResponse（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
- *
- * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
- * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
- */
-export interface HttpServletResponse {
-  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
-}
-
-/**
  * 刷新 Token 请求体
  *
  * 封装 refreshToken 字段，避免与 com.njydsz.userinfo.domain.dto.LoginDTO 耦合。
@@ -349,6 +329,21 @@ export interface DepartmentDTO {
   status?: string;
   /** 租户 ID */
   tenantId?: string;
+}
+
+/**
+ * API 权限注册请求 DTO。
+ *
+ * 供 system 模块扫描 `@AuthApiPermission` 后向 userinfo 注册可授权权限项。
+ */
+export interface ApiPermissionRegistrationDTO {
+  serialVersionUID?: number;
+  /** API 权限码，例如 `system:user:create`。 */
+  apiCode?: string;
+  /** API 权限名称，例如接口 OpenAPI summary。 */
+  apiName?: string;
+  /** 所属服务名，用于权限项展示和排序。 */
+  serviceName?: string;
 }
 
 /**
@@ -926,15 +921,15 @@ export interface UserAccountDTO {
   email?: string;
   /** 头像 URL */
   avatar?: string;
-  /** 账号状态（UserLifecycleStatusEnum#ENABLED=启用 / UserLifecycleStatusEnum#DISABLED=禁用） */
+  /** 账号状态（UserLifeCycleEnum#ENABLED=启用 / UserLifeCycleEnum#DISABLED=禁用） */
   status?: string;
   /** 用户类型（`PLATFORM`=平台用户 / `TENANT_ADMIN`=租户管理员 / `REGULAR`=普通用户） */
   userType?: string;
-  /** 所属公司 ID（关联 `ydsz_org_company.id`） */
+  /** 所属公司 ID（关联 `ydsz_idm_org_company.id`） */
   companyId?: string;
-  /** 所属部门 ID（关联 `ydsz_org_department.id`，支持审批人展开） */
+  /** 所属部门 ID（关联 `ydsz_idm_org_department.id`，支持审批人展开） */
   deptId?: string;
-  /** 直属上级用户 ID（关联 `ydsz_acct_user.id`，支持 leader: 审批人展开） */
+  /** 直属上级用户 ID（关联 `ydsz_idm_account_user.id`，支持 leader: 审批人展开） */
   leaderId?: string;
   /** 岗位编码（如 PM/DEV/QA/SA，支持 position: 审批人展开） */
   positionCode?: string;
@@ -1256,7 +1251,7 @@ export interface UserSessionStatisticsVO {
 export interface ApiKeyVO {
   serialVersionUID?: number;
   /** 主键 ID */
-  id?: number;
+  id?: string;
   /** API Key 明文（仅创建时返回，其余场景为 null） */
   apiKey?: string;
   /** API Key 前缀（用于识别） */
@@ -1550,9 +1545,9 @@ export interface UserAccountVO {
   userType?: string;
   /** 所属公司 ID */
   companyId?: string;
-  /** 所属部门 ID（关联 ydsz_org_department.id，支持 dept: 审批人展开） */
+  /** 所属部门 ID（关联 ydsz_idm_org_department.id，支持 dept: 审批人展开） */
   deptId?: string;
-  /** 直属上级用户 ID（关联 ydsz_acct_user.id，支持 leader: 审批人展开） */
+  /** 直属上级用户 ID（关联 ydsz_idm_account_user.id，支持 leader: 审批人展开） */
   leaderId?: string;
   /** 岗位编码（如 PM/DEV/QA/SA，支持 position: 审批人展开） */
   positionCode?: string;

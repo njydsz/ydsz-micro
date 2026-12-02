@@ -35,7 +35,9 @@ interface BudgetOptions {
 const DEFAULT_OPTIONS: BudgetOptions = {
   maxLines: 500,
   maxTotalLines: 2000,
-  strict: false,
+  // 默认 strict：新增超标（不在 KNOWN_DEBT 存量清单中）直接 exit 1，
+  // 防止门禁噪声化后被团队无视；--no-strict 仅供本地临时排查使用。
+  strict: true,
 };
 
 /** 需要检查的包目录 */
@@ -43,6 +45,8 @@ const PACKAGES = [
   { name: 'ydsz-ui', path: 'comm/@core/ui-kit/ydsz-ui/src/components' },
   { name: 'ydsz-vue', path: 'comm/@core/ui-kit/ydsz-vue/src' },
   { name: 'chart-ui', path: 'comm/@core/ui-kit/chart-ui/src/components' },
+  { name: 'advanced-table', path: 'comm/@core/ui-kit/advanced-table/src/components' },
+  { name: 'editor-ui', path: 'comm/@core/ui-kit/editor-ui/src/components' },
 ];
 
 /** 跳过的文件模式 */
@@ -59,6 +63,34 @@ const SKIP_PATTERNS = ['.test.', '.stories.', '.story.', '-types.ts', 'types.ts'
 const EXEMPT_FILES: string[] = [
   // radix-vue SplitterGroup：拖拽/持久化/键盘导航高度耦合，拆行会破坏上游同步
   'Splitter/SplitterGroup.vue',
+];
+
+/**
+ * 存量超标债务登记（baseline）。
+ *
+ * <p>门禁默认 strict：不在本清单中的超标项一律 exit 1；清单内项目输出为
+ * 「存量债务」并提示清偿路径。新增债务必须先在拆分 PR 中更新本清单或清零，
+ * 不允许悄悄把超标组件加进来——清单因此是"债务台账"，不是免死金牌。
+ *
+ * <p>每条须写明来源与清偿计划；上游 fork 整目录债务按 STL-004 原则登记。
+ */
+const KNOWN_DEBT: Array<{ name: string; reason: string }> = [
+  {
+    name: 'ydsz-ui/data-table',
+    reason: 'P0-5 拆分：use-table-resize-persistence / use-data-table-selection 已提取，仍需继续拆列配置与批量操作（计划 2026-12 内清零）',
+  },
+  {
+    name: 'ydsz-vue/shared',
+    reason: '上游 fork 工具目录（radix-vue shared/utils 内化），按 STL-004 豁免口径登记；待 reka-ui 迁移时按模块重分组',
+  },
+  {
+    name: 'ydsz-vue/Splitter',
+    reason: '上游 fork 组件族（radix-vue Splitter 内化），按 STL-004 登记；单文件 SplitterGroup.vue 已豁免',
+  },
+  {
+    name: 'comm\\@core\\ui-kit\\ydsz-ui\\src\\components\\data-table\\YdDataTable.vue',
+    reason: '单文件脚本 645 行（阈值 500）：随 ydsz-ui/data-table 组件级拆分一并清零',
+  },
 ];
 
 // ===== 类型定义 =====
@@ -94,6 +126,8 @@ interface BudgetReport {
     package: string;
     /** 超标原因 */
     reason: 'script' | 'total';
+    /** 是否已登记为存量债务（KNOWN_DEBT），存量债务不阻断 strict */
+    debt?: boolean;
   }>;
   stats: ComponentStat[];
 }
@@ -222,6 +256,21 @@ function checkBudget(stats: ComponentStat[], options: BudgetOptions): BudgetRepo
 }
 
 /**
+ * 格式化单条超标记录为多行文本。
+ */
+function formatViolation(v: BudgetReport['violations'][number]): string[] {
+  const icon = v.type === 'component' ? '📦' : '📄';
+  const ratio = ((v.scriptLines / v.limit) * 100).toFixed(0);
+  const out = [
+    `  ${icon} ${v.name}`,
+    `     脚本 ${v.scriptLines} 行 / 总 ${v.lines} 行（${ratio}% of ${v.limit}）`,
+  ];
+  const debtEntry = KNOWN_DEBT.find((d) => d.name === v.name);
+  if (debtEntry) out.push(`     清偿计划：${debtEntry.reason}`);
+  return out;
+}
+
+/**
  * 格式化输出报告。
  */
 function formatReport(report: BudgetReport, options: BudgetOptions): string {
@@ -231,17 +280,25 @@ function formatReport(report: BudgetReport, options: BudgetOptions): string {
   lines.push(`   阈值: 单文件 ${options.maxLines} 行 / 单组件 ${options.maxTotalLines} 行`);
   lines.push('');
 
-  if (report.violations.length === 0) {
-    lines.push('✅ 全部通过');
-  } else {
-    lines.push(`⚠️  ${report.violations.length} 项超出预算：`);
-    lines.push('');
+  const debt = report.violations.filter((v) => v.debt);
+  const fresh = report.violations.filter((v) => !v.debt);
 
-    for (const v of report.violations.sort((a, b) => b.scriptLines - a.scriptLines)) {
-      const icon = v.type === 'component' ? '📦' : '📄';
-      const ratio = ((v.scriptLines / v.limit) * 100).toFixed(0);
-      lines.push(`  ${icon} ${v.name}`);
-      lines.push(`     脚本 ${v.scriptLines} 行 / 总 ${v.lines} 行（${ratio}% of ${v.limit}）`);
+  if (report.violations.length === 0) {
+    lines.push('✅ 全部通过（无超标项）');
+  } else {
+    if (fresh.length > 0) {
+      lines.push(`🚨 ${fresh.length} 项新增超标（strict 模式将失败）：`);
+      lines.push('');
+      for (const v of fresh.sort((a, b) => b.scriptLines - a.scriptLines)) {
+        lines.push(...formatViolation(v));
+      }
+    }
+    if (debt.length > 0) {
+      lines.push(`🗒️  ${debt.length} 项存量债务（已登记 KNOWN_DEBT，需按计划清偿）：`);
+      lines.push('');
+      for (const v of debt.sort((a, b) => b.scriptLines - a.scriptLines)) {
+        lines.push(...formatViolation(v));
+      }
     }
   }
 
@@ -278,12 +335,15 @@ async function main(): Promise<void> {
       i++;
     } else if (args[i] === '--strict') {
       options.strict = true;
+    } else if (args[i] === '--no-strict') {
+      options.strict = false;
     }
   }
 
   console.log('🔍 扫描组件体积...');
 
   const allStats: ComponentStat[] = [];
+  const missingDirs: string[] = [];
 
   for (const pkg of PACKAGES) {
     try {
@@ -291,16 +351,38 @@ async function main(): Promise<void> {
       const stats = groupByComponent(files, pkg.path, pkg.name);
       allStats.push(...stats);
     } catch {
-      console.warn(`⚠️ 跳过不存在的目录: ${pkg.path}`);
+      // fail-fast：PACKAGES 里声明的目录必须存在——"静默跳过"曾让不存在的
+      // chart-ui 配置长期挂在本门禁里（宣称已交付、实际无此包）。拼写错误或
+      // 骨架未建都属于配置缺陷，一律报错。
+      missingDirs.push(pkg.path);
     }
   }
 
+  if (missingDirs.length > 0) {
+    console.error(
+      `❌ 以下包目录不存在（请修正 PACKAGES 配置或补齐包骨架）：\n${missingDirs
+        .map((d) => `  - ${d}`)
+        .join('\n')}`,
+    );
+    process.exit(1);
+  }
+
   const report = checkBudget(allStats, options);
+
+  // 标注存量债务：只有未登记的"新增超标"才会在 strict 下阻断
+  for (const v of report.violations) {
+    v.debt = KNOWN_DEBT.some((d) => d.name === v.name);
+  }
+
   const output = formatReport(report, options);
 
   console.log(output);
 
-  if (options.strict && report.violations.length > 0) {
+  const freshCount = report.violations.filter((v) => !v.debt).length;
+  if (options.strict && freshCount > 0) {
+    console.error(
+      `❌ ${freshCount} 项新增超标超出预算：请拆分组件，或在清空后将其登记进 KNOWN_DEBT（不允许直接登记以逃避拆分）。`,
+    );
     process.exit(1);
   }
 }

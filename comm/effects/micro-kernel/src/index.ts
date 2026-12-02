@@ -190,6 +190,7 @@ export type { SandboxStrategy } from './sandbox-strategy';
 export {
   adoptSubAppStyles,
   ensureShadowHost,
+  mountSubAppToContainer,
   removeShadowHost,
   SHADOW_HOST_ATTR,
 } from './shadow-container';

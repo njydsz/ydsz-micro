@@ -22,12 +22,25 @@
 
 **未验证项（需人工/CI 环境执行）**：
 
-1. `pnpm test:e2e:smoke`：本机无浏览器/多端口 dev
-   server，微前端专项 E2E（`tests/e2e/specs/micro-frontend.e2e.ts`）仅完成编写与静态检查，**未运行**。
-2. `sandbox='shadow'`
-   真机灰度：需在 agent-web 或 demo 子应用开启并回归 Dialog/Dropdown/Tooltip/Message。
+1. ~~微前端专项 E2E~~ →
+   **已验证（含认证注入）**：本机以固定 Chromium（chromium-1234）运行
+   `tests/e2e/specs/micro-frontend.e2e.ts` 3/3 通过。新增
+   `tests/e2e/support/auth.ts` 预置 token + mock
+   `/api/auth/userinfo`、`/api/menu/routes`，使守卫放行，用例不再因未登录而软跳过。CI 使用仓库自带 playwright 浏览器版本直接跑
+   `test:e2e:smoke` 即可。附带修复：主壳未装配 `@ydsz/shared-auth`
+   共享请求客户端，登录态直连会报“requestClient not initialized”——已在
+   `setup/app.ts` 补 `setupSharedAuth('main')`。
+2. `sandbox='shadow'` UI 真机回归：内核链路已用真实 `activateApp/deactivateApp`
+   验证（`shadow-lifecycle.test.ts`
+   3/3，含 snapshot 对照）；仍需在 agent-web 或 demo 子应用开启并回归 Dialog/Dropdown/Tooltip/Message。
 3. 全量单测中 `loader.test.ts`
    有 1 个用例在并行高负载下偶发超时（单独运行为 6/6 通过），与本次改动无关的既有抖动。
+4. ~~遗留观察~~ **已定位并修复**：`microRuntime is not defined` 根因是
+   `main/src/setup/monitoring.ts` 的 `initRouterErrorReporting` 把
+   `import type { microRuntime }`（P1-10 引入）当作值使用，认证后渲染主壳内置页时抛 ReferenceError。已改为异步
+   `import('#/bootstrap')` 取运行时、bootstrap 对应 `await`；同时上一轮已消除
+   `SubAppContainer` 的静态循环导入风险。验证：认证注入下 `/dashboard/analytics`
+   正常渲染（#app 非空）、无 pageerror；专项 E2E 连续两次 3/3（注册数量断言改为轮询，消除冷启动时序抖动）。
 
 ---
 

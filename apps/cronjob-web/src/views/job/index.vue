@@ -52,7 +52,7 @@ import { useJobStatusSse } from '#/composables/use-job-status-sse';
 
 import { createLogger } from '@ydsz-core/shared/utils';
 import JobForm from './job-form.vue';
-import WebhookConfigPanel from './components/webhook-config-panel';
+import WebhookConfigPanel from './components/webhook-config-panel.vue';
 
 const logger = createLogger('cronjob-job');
 

@@ -42,9 +42,9 @@ import type { FileNodeVO } from '#/api/models';
 import FileForm from './file-form.vue';
 import FileUpload from './file-upload.vue';
 import FilePreview from './file-preview.vue';
-import FileVersionHistory from './components/file-version-history';
-import WopiEditor from './components/wopi-editor';
-import BatchImportDialog from './components/batch-import-dialog';
+import FileVersionHistory from './components/file-version-history.vue';
+import WopiEditor from './components/wopi-editor.vue';
+import BatchImportDialog from './components/batch-import-dialog.vue';
 
 defineOptions({ name: 'FileManagement' });
 

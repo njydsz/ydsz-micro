@@ -84,8 +84,8 @@ async function bootstrap(namespace: string) {
   // v4.5 P1-03: 通信指标上报接线（失败/超时/无 handler 记面包屑）
   initMessageMetricsReporting();
 
-  // v4.5 P1-10: 子应用异常路由上联（面包屑 + 宿主事件）
-  initRouterErrorReporting();
+  // v4.5 P1-10: 子应用异常路由上联（面包屑 + 宿主事件；异步取得运行时）
+  await initRouterErrorReporting();
 
   // v4.5 P1-12: 内核失败事件监控收口（加载/挂载/降级失败统一上报）
   initKernelErrorReporting();

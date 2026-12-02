@@ -243,4 +243,18 @@ P0 / P1 / P2 全部条目已实施并附单测；详细状态与未验证项见
 门禁结果：`pnpm lint`（全仓，--max-warnings=0）通过；`pnpm type-check`（ratchet）通过且无新增错误；`pnpm vitest run`
 2639 用例中 2638 通过（1 例为并行负载下的既有抖动）。
 
-仍需人工/CI 执行：微前端专项 E2E、shadow 档真机灰度（详见任务清单「未验证项」）。
+E2E：微前端专项 `tests/e2e/specs/micro-frontend.e2e.ts` 本机以固定 Chromium 运行
+**3/3 通过** （含认证注入 `tests/e2e/support/auth.ts`：预置 token + mock
+userinfo/menus，守卫放行后验证注册数量、子应用路由可达、沙箱诊断空闲态零残留）。顺带修复主壳未装配
+`@ydsz/shared-auth` 共享请求客户端（登录态直连报
+`requestClient not initialized`），已在 `setup/app.ts` 补
+`setupSharedAuth('main')`。
+
+仍需人工执行：`sandbox='shadow'` UI 真机回归（内核链路已由
+`shadow-lifecycle.test.ts` 以真实 `activateApp/deactivateApp`
+验证 3/3，见 ADR-010）。
+
+另已定位修复一处主壳缺陷：认证后渲染内置页抛 `microRuntime is not defined`
+（`monitoring.ts` 将 `import type` 当值使用），改为异步取运行时后
+`/dashboard/analytics`
+正常渲染、无 pageerror（详见任务清单「未验证项」第 4 条）。

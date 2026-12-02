@@ -36,7 +36,7 @@ const logger = createLogger('literule-decision-table');
 const { t } = useI18n();
 import type { DecisionTableVO } from '#/api/models';
 
-import DecisionTableDesigner from './components/decision-table-designer';
+import DecisionTableDesigner from './components/decision-table-designer.vue';
 
 defineOptions({ name: 'DecisionTableManagement' });
 

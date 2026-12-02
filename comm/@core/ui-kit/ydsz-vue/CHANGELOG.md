@@ -7,6 +7,15 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **P1-6 补齐原语族（平移自 radix-vue@1.9.17 tag v1.9.17）**：`AspectRatio`
+  （比例容器）、`Toolbar`（Root/Button/Link/ToggleGroup/ToggleItem/Separator，
+  键盘导航）、`Editable`（Root/Area/Input/Preview/Submit/Cancel/Edit Trigger，
+  支持 autoResize 与表单注入）、`Menubar`（17 组件完整菜单栏）已内化并从包
+  入口导出；各带冒烟测试。后续族（NavigationMenu / Combobox / Toast）按
+  adr-013 分期推进
+
 ### 变更
 
 - **P0-1 包发布形态**：新增

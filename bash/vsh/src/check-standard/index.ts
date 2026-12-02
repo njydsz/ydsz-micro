@@ -80,9 +80,6 @@ function isDisabledAbove(lines: string[], index: number, ruleId: string): boolea
   return prev.startsWith('//') && prev.includes('eslint-disable') && prev.includes(ruleId);
 }
 
-/** UI Kit 生成件根目录：§4.4 该目录强制 PascalCase */
-const UI_KIT_SEGMENT = 'comm/@core/ui-kit/';
-
 // ---------------------------------------------------------------------------
 // 类型
 // ---------------------------------------------------------------------------

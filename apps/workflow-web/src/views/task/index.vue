@@ -38,7 +38,7 @@ import { createLogger } from '@ydsz-core/shared/utils';
 import TaskForm from './task-form.vue';
 
 const logger = createLogger('workflow-task');
-import TaskOperationDialog from './components/task-operation-dialog';
+import TaskOperationDialog from './components/task-operation-dialog.vue';
 defineOptions({ name: 'TaskManagement' });
 
 /** 当前 Tab：todo=待办，done=已办 */

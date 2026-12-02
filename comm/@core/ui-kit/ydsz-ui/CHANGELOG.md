@@ -9,10 +9,13 @@
 
 ### 新增
 
-- **P0-3 图表能力**：新增 `@ydsz-core/chart-ui` 独立包，提供 YdChart /
-  YdLineChart / YdBarChart / YdPieChart / YdRadarChart /
-  YdGaugeChart 六个标准化 ECharts 封装组件，含 `useChartTheme` /
-  `withChartTheme` composable
+- **P0-1 重依赖包立项（宣称对齐）**：新增 `@ydsz-core/advanced-table` /
+  `@ydsz-core/chart-ui` / `@ydsz-core/editor-ui` 三个独立包**骨架**（v0.1.0）：
+  各包含包工程（build/tsconfig/tailwind/postcss）、最小可用组件、类型契约、
+  伴生测试与 README 路线图。**修正原宣称**：原记录的 chart-ui 六个封装
+  （YdChart/YdLineChart/YdBarChart/YdPieChart/YdRadarChart/YdGaugeChart）
+  与 `useChartTheme`/`withChartTheme` **尚未实现**，现按 P1-8b 路线图推进，
+  本条仅确认包已立项落地，不作为"已交付"宣传
 - **P1-4 主题 Preset**：新增 5 套内置主题预设（ocean-blue / forest-green /
   sunset-orange / royal-purple / graphite），通过 `themePresets` /
   `themePresetMeta` 导出，支持 `theme.applyPreset(name)` 一键切换
@@ -26,6 +29,30 @@
 
 ### 变更
 
+- **P0-3 ARIA 契约治理**：补录 YdDatePicker / YdRangePicker / YdTimePicker 三条契约；
+  依据 component-names 名册清理 5 条幽灵契约（YdCollapsible→YdCollapse 改名，
+  YdTreeVirtualizer / YdListbox / YdModal / YdToggler 删除）；`a11y.test.ts` 移除
+  全部 `toBeDefined()` 弱断言，替换为「零幽灵契约 + picker 契约就位 + 真实 DOM 断言」
+- **P0-3 测试补齐**：新增 `components/checkbox/checkbox.test.ts`（角色/disabled/半选图标，
+  替代原"仅包级 axe 间接覆盖"）
+- **P0-4 门禁收紧**：`check:component-budget` 默认 strict（新增超标即失败），引入
+  `KNOWN_DEBT` 存量债务台账（4 项登记在案）；PACKAGES 缺失目录由"静默跳过"改为
+  fail-fast；扫描范围纳入 `advanced-table` / `editor-ui`
+- **P1-7 form-ui 校验消息可插拔**：`useFormValidation` 新增 `messageResolver`
+  与纯函数 `resolveFormErrorMessage`，支持把 zod/vee-validate 原始消息转换为
+  i18n 文案；同时修正 `defineField` 的 `errorMessage` ref 解包语义
+- **P1-8b chart-ui 落地**：ECharts 按需注册（L0 自包含）、`useChartTheme` /
+  `withChartTheme`（CSS 变量优先，暗色/主题联动）、`YdChart`（init/setOption/
+  resize/dispose/loading）与 `YdLineChart` / `YdBarChart` / `YdPieChart`
+  数据驱动封装
+- **P1-8a advanced-table 落地**：`useTableColumns`（列顺序/显隐 + localStorage
+  持久化）、`useRowSelection`（跨页选择/半选）与组件列设置面板、选择列集成
+- **P1-8c editor-ui 落地**：Markdown 命令内核（选区包裹/行首前缀切换）+
+  安全预览（escapeHtml + 白名单渲染，防 XSS）
+- **P1-9 文档生成器升级**：`gen-component-docs` 正则解析 → vue-component-meta
+  类型元数据（72 → 406 篇）；新增 `check:docs-drift` 漂移门禁并接入 CI
+- **P2 Figma 链路收口**：`figma-api-sync` 系列 API 从 `@ydsz-core/design-tokens`
+  包入口正式导出
 - **SFC-006 体积治理**：10 个超标组件/composable 按职责拆分，超标项从 18 降至 5（剩余 4 项为 ydsz-vue 上游 fork 债务 +
   1 项编排层）：
   - `YdDataTable.vue`：提取 `use-table-resize-persistence.ts` +

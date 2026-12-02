@@ -6,21 +6,42 @@
 
 ## Props
 
-| 属性           | 类型             | 必填            | 默认值 | 说明             |
-| -------------- | ---------------- | --------------- | ------ | ---------------- |
-| `class`        | `ClassValue`     | 否              | -      | -                |
-| `defaultValue` | `number          | string`         | 否     | -                | -                                                  |
-| `modelValue`   | `number          | string`         | 否     | -                | -                                                  |
-| `autosize`     | `boolean         | AutosizeConfig` | 否     | -                | 自动增高：true 开启默认配置，或传入 AutosizeConfig |
-| `resize`       | `TextareaResize` | 否              | -      | 拉伸控制         |
-| `placeholder`  | `string`         | 否              | -      | 占位符           |
-| `maxlength`    | `number`         | 否              | -      | 最大字符数       |
-| `isShowCount`  | `boolean`        | 否              | -      | 是否显示字数统计 |
-| `disabled`     | `boolean`        | 否              | -      | 禁用             |
-| `readonly`     | `boolean`        | 否              | -      | 只读             |
+| 属性 | 类型 | 必填 | 默认值 | 说明 |
+|------|------|------|--------|------|
+| `class` | `ClassValue | undefined` | 否 | - | - |
+| `defaultValue` | `string | number | undefined` | 否 | - | - |
+| `modelValue` | `string | number | undefined` | 否 | - | - |
+| `autosize` | `boolean | AutosizeConfig | undefined` | 否 | - | 自动增高：true 开启默认配置，或传入 AutosizeConfig |
+| `resize` | `TextareaResize | undefined` | 否 | `"vertical"` | 拉伸控制 |
+| `placeholder` | `string | undefined` | 否 | - | 占位符 |
+| `maxlength` | `number | undefined` | 否 | - | 最大字符数 |
+| `isShowCount` | `boolean | undefined` | 否 | - | 是否显示字数统计 |
+| `disabled` | `boolean | undefined` | 否 | - | 禁用 |
+| `readonly` | `boolean | undefined` | 否 | - | 只读 |
+| `key` | `PropertyKey | undefined` | 否 | - | - |
+| `ref` | `VNodeRef | undefined` | 否 | - | - |
+| `ref_for` | `boolean | undefined` | 否 | - | - |
+| `ref_key` | `string | undefined` | 否 | - | - |
+| `style` | `unknown` | 否 | - | - |
 
 ## Emits
 
-| 事件                | 参数             | 说明    |
-| ------------------- | ---------------- | ------- |
-| `update:modelValue` | `payload: number | string` | -   |
+| 事件 | 参数 | 说明 |
+|------|------|------|
+| `update:modelValue` | `[payload: string | number]` | - |
+
+## Expose
+
+| 方法/属性 | 类型 | 说明 |
+|-----------|------|------|
+| `resize` | `TextareaResize` | 拉伸控制 |
+| `class` | `ClassValue | undefined` | - |
+| `disabled` | `boolean | undefined` | 禁用 |
+| `modelValue` | `string | number | undefined` | - |
+| `defaultValue` | `string | number | undefined` | - |
+| `onUpdate:modelValue` | `((payload: string | number) => any) | undefined` | - |
+| `placeholder` | `string | undefined` | 占位符 |
+| `readonly` | `boolean | undefined` | 只读 |
+| `isShowCount` | `boolean | undefined` | 是否显示字数统计 |
+| `maxlength` | `number | undefined` | 最大字符数 |
+| `autosize` | `boolean | AutosizeConfig | undefined` | 自动增高：true 开启默认配置，或传入 AutosizeConfig |

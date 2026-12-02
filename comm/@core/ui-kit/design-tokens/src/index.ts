@@ -76,10 +76,19 @@ export {
   useDensity,
 } from './composables';
 
-// ===== Figma Sync =====
+// ===== Figma Sync（Tokens Studio JSON 双向） =====
 export { exportToFigma, importFromFigma, generateFigmaPluginConfig } from './figma-sync';
 export type { TokenDiff, FigmaTokenFile, FigmaTokenGroup, FigmaTokenValue } from './figma-sync';
 
-// ===== Figma Variable Collections =====
+// ===== Figma Variable Collections（REST API 推送/比对） =====
+// P2：此前仅 bash/figma-api-sync.mts 内部引用，现从包入口正式导出。
+export {
+  getFigmaConfig,
+  fetchFigmaVariables,
+  buildFigmaVariablesPayload,
+  pushToFigma,
+  diffWithFigma,
+} from './figma-api-sync';
+
 export { generateFigmaVariableCollections } from './figma-sync-variable-collections';
 export type { FigmaVariableCollectionsOutput } from './figma-sync-variable-collections';

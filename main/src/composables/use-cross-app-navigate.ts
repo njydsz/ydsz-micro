@@ -39,10 +39,19 @@ function loadRuntime(): Promise<null | NavigateRuntime> {
   return runtimePromise;
 }
 
+/** 判断路径是否落在某子应用前缀内（段级：'/a' 命中 '/a'、'/a/…'、'/a?…'） */
+export function isInPrefix(path: string, prefix: string): boolean {
+  return (
+    path === prefix ||
+    path.startsWith(`${prefix}/`) ||
+    path.startsWith(`${prefix}?`)
+  );
+}
+
 /** 匹配路径所属子应用（返回前缀与应用名） */
 function matchApp(path: string): null | { appName: string; prefix: string } {
   for (const [prefix, appName] of Object.entries(PATH_TO_APP_MAP)) {
-    if (path === prefix || path.startsWith(prefix)) return { appName, prefix };
+    if (isInPrefix(path, prefix)) return { appName, prefix };
   }
   return null;
 }

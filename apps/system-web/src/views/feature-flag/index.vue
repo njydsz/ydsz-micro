@@ -30,7 +30,7 @@ import { showToast } from '@ydsz/notification';
 import { YdConfirm } from '@ydsz-core/popup-ui';
 
 import { useYDSZVxeGrid } from '#/adapter/vxe-table';
-import { page, remove, update } from '#/api/featureFlag';
+import { deleteApi, page, update } from '#/api/featureFlagAdmin';
 import type { FeatureFlagPageQuery, FeatureFlagVO, PageQuery } from '#/api/models';
 
 import FeatureFlagForm from './feature-flag-form.vue';
@@ -175,7 +175,7 @@ const gridOptions: VxeTableGridOptions<FeatureFlagRow> = {
           pageSize: pageInfo.pageSize,
           ...formValues,
         };
-        const res = await page({ query });
+        const res = await page(query);
         return { items: res.data ?? [], total: res.total ?? 0 };
       },
     },
@@ -287,7 +287,7 @@ async function handleDelete(row: FeatureFlagRow) {
   }
   // 步骤2：执行删除 API（失败提示由 errorMessageResponseInterceptor 统一处理）
   try {
-    if (row.id) await remove({ id: row.id });
+    if (row.id) await deleteApi({ id: row.id });
     showToast.success(t('operationSuccess'));
     gridApi.query();
   } catch (error) {

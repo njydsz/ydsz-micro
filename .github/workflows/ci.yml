@@ -243,6 +243,11 @@ jobs:
       - name: 组件体积预算
         run: pnpm check:component-budget
 
+      # 组件 API 文档漂移门禁：SFC 类型变更后必须重新生成并提交 docs-site 文档，
+      # 防止文档与代码静默脱节（gen:component-docs 由 vue-component-meta 解析）。
+      - name: 组件文档漂移
+        run: pnpm check:docs-drift
+
       # 性能退化判定的自检：该脚本由 performance.yml 调用，必须"基线缺失/指标名漂移就红"，
       # 但性能 job 本身是独立工作流，所以把它的不失败能力放进必跑的 PR 门禁里验证。
       - name: 性能退化门禁自检

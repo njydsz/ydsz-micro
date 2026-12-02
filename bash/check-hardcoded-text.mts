@@ -70,13 +70,7 @@ const SCAN_PREFIXES = ['apps/', 'main/', 'comm/', 'docs-site/'];
  * 显式豁免：整表都是「按语言无关 id 索引的目录类数据」，中文 label 是检索别名而非界面文案。
  * 每条都必须给理由，且门禁会校验该文件确实仍有命中——豁免清单腐化同样报错。
  */
-const DATA_CATALOG: { file: string; reason: string }[] = [
-  {
-    file: 'apps/userinfo-web/src/views/system/menu/components/YdIconPicker.vue',
-    reason:
-      '331 条 lucide 图标目录（name -> 中文检索别名），界面展示图标本体；翻译或改动需产品决策',
-  },
-];
+const DATA_CATALOG: { file: string; reason: string }[] = [];
 
 /**
  * 不参与预算的路径前缀（逐条给理由）。

@@ -75,7 +75,7 @@ vi.mock('@ydsz-core/ydsz-ui', async (importOriginal) => {
 
 // ── 被测组件 ──────────────────────────────────────────────
 
-import BatchImportDialog from './batch-import-dialog';
+import BatchImportDialog from './batch-import-dialog.vue';
 
 // ── 测试用例 ──────────────────────────────────────────────
 

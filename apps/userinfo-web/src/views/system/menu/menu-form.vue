@@ -44,7 +44,7 @@ import { showToast } from '@ydsz/notification';
 import { create, update } from '#/api/menu';
 import type { MenuDTO, MenuTreeVO } from '#/api/models';
 
-import YdIconPicker from './components/yd-icon-picker';
+import YdIconPicker from './components/yd-icon-picker.vue';
 
 const emit = defineEmits<{ success: [] }>();
 

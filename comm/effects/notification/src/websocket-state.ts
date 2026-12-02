@@ -15,6 +15,8 @@
 import type { ComputedRef, Ref } from 'vue';
 import { computed, ref } from 'vue';
 
+import { createLogger } from '@ydsz-core/shared/utils';
+
 /** WebSocket 连接状态（大写，兼容旧版 API） */
 export type WebSocketStatus = 'CLOSED' | 'CONNECTING' | 'OPEN' | 'RECONNECTING';
 
@@ -160,4 +162,83 @@ export function buildWsUrl(url: string, token?: string): string {
 
   const separator = fullUrl.includes('?') ? '&' : '?';
   return `${fullUrl}${separator}token=${encodeURIComponent(authToken)}`;
+}
+
+/** 心跳管理器（Ping/Pong 检测 + 僵死连接强制断开） */
+export interface HeartbeatManager {
+  /** 启动心跳检测（interval <= 0 时禁用；重复调用会先停止旧定时器） */
+  start: () => void;
+  /** 停止心跳检测并清空定时器 */
+  stop: () => void;
+  /**
+   * 消费入站原始消息：若为 pong 心跳回复则更新存活时间并返回 true（已消费），否则返回 false
+   */
+  consume: (rawData: string) => boolean;
+}
+
+/**
+ * 创建心跳管理器
+ *
+ * @param heartbeatInterval - 心跳间隔（ms），<= 0 表示禁用
+ * @param getSocket - 读取当前 WebSocket 实例
+ * @param forceCloseStale - 连接僵死（pong 超时）时的强制关闭回调
+ */
+export function createHeartbeatManager(
+  heartbeatInterval: number,
+  getSocket: () => WebSocket | null,
+  forceCloseStale: () => void,
+): HeartbeatManager {
+  const logger = createLogger('useWebSocket');
+
+  /** 心跳定时器 */
+  let timer: ReturnType<typeof setInterval> | null = null;
+
+  /** 上次收到 pong 的时间戳 */
+  let lastPongTime = 0;
+
+  /** 发送心跳 */
+  function sendPing(): void {
+    const socket = getSocket();
+    if (socket?.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));
+    }
+  }
+
+  /** 启动心跳检测 */
+  function start(): void {
+    if (heartbeatInterval <= 0) return;
+    stop();
+    lastPongTime = Date.now();
+    timer = setInterval(() => {
+      // pong 超时检测：超过 2 倍心跳间隔仍未收到 pong，判定为连接僵死
+      if (lastPongTime > 0 && Date.now() - lastPongTime > heartbeatInterval * 2) {
+        logger.warn('[WebSocket] Pong timeout, forcing reconnect');
+        forceCloseStale();
+        return;
+      }
+      sendPing();
+    }, heartbeatInterval);
+  }
+
+  /** 停止心跳检测 */
+  function stop(): void {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  /** 消费入站消息，pong 回复返回 true */
+  function consume(rawData: string): boolean {
+    try {
+      const parsed = JSON.parse(rawData) as { type?: string };
+      if (parsed.type !== 'pong') return false;
+      lastPongTime = Date.now();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  return { start, stop, consume };
 }

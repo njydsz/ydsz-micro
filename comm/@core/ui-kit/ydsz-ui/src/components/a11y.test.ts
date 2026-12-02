@@ -1,76 +1,57 @@
 /**
- * YDSZ-UI 可访问性（A11y）静态规则检测测试。
+ * YDSZ-UI 可访问性（A11y）测试。
  *
- * <p>P1-10: 补齐可访问性验证。
- *
- * <p>本测试做编译期静态约定验证：
+ * <p>P0-3 强化：原用例全部是 `expect(Component).toBeDefined()`——只证明文件能
+ * import，无法发现「契约写了但组件不存在」这类真实退化。现替换为两层校验：
  * <ul>
- *   <li>所有带交互的组件必须透传 aria 属性；</li>
- *   <li>表单控件必须输出 aria-describedby / aria-invalid；</li>
- *   <li>列表/表格应支持 aria-sort 等状态属性。</li>
+ *   <li>契约真实性：ARIA_ROLE_CONTRACTS 的每个 key 必须存在于 component-names
+ *       名册（独立真源），防止幽灵契约；P0-3 已借此清理 5 条历史幽灵条目；</li>
+ *   <li>行为实测抽样：对基础交互组件做真实 DOM 断言（disabled / role）。</li>
  * </ul>
+ *
+ * <p>冷启动 transform 较慢（ui-kit 全量并跑时单文件 import 可达数十秒），
+ * 故放宽超时到 60s。
  *
  * <p>云顶编码规范关联：YDIZ-A11Y-001（预期）：组件应满足 WCAG 2.1 AA。
  *
- * @path comm\@core\ui-kit\ydsz-ui\src\ui\a11y.test.ts
+ * @path comm\@core\ui-kit\ydsz-ui\src\components\a11y.test.ts
  * @author ydsz-team
  * @since 1.0.0
  */
 
 import { describe, expect, it, vi } from 'vitest';
 
-// 每条用例都在用例体内 dynamic import 整个 SFC，冷启动 transform 会顶穿默认 5s 超时；
-// 全量并跑 ui-kit 时（125 文件抢同一 transform 池）实测单文件 13.9s，20s 会偶发飘红，故放宽到 60s。
+import { mount } from '@vue/test-utils';
+
+import { ARIA_ROLE_CONTRACTS } from '../a11y/aria-role-map';
+import { YDSZ_UI_COMPONENT_NAMES } from '../component-names';
+
 vi.setConfig({ testTimeout: 60_000 });
 
-describe('A11y 静态约定', () => {
-  it('YdButton 应透传 disabled 属性', async () => {
+describe('ARIA 契约', () => {
+  it('每条契约必须指向名册中的真实组件（防幽灵契约）', () => {
+    const names = new Set(YDSZ_UI_COMPONENT_NAMES);
+    const ghosts = Object.keys(ARIA_ROLE_CONTRACTS).filter((key) => !names.has(key));
+    expect(ghosts).toEqual([]);
+  });
+
+  it('三个 picker 已注册 ARIA 契约', () => {
+    for (const name of ['YdDatePicker', 'YdRangePicker', 'YdTimePicker']) {
+      expect(ARIA_ROLE_CONTRACTS[name], `${name} 未注册 ARIA 契约`).toBeDefined();
+    }
+  });
+});
+
+describe('A11y 行为实测（抽样）', () => {
+  it('YdButton disabled 透传到原生 button', async () => {
     const { default: YdButton } = await import('./button/YdButton.vue');
-    expect(YdButton).toBeDefined();
+    const wrapper = mount(YdButton, { props: { disabled: true } });
+    expect((wrapper.element as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('YdInput 应存在（带 aria 属性包裹能力）', async () => {
-    const { default: YdInput } = await import('./input/YdInput.vue');
-    expect(YdInput).toBeDefined();
-  });
-
-  it('YdFormControl 应通过 Slot 注入 aria-describedby', async () => {
-    const { default: YdFormControl } = await import('./form/YdFormControl.vue');
-    expect(YdFormControl).toBeDefined();
-  });
-
-  it('YdAlertDialog 应定义为模态对话框容器', async () => {
-    const { default: YdAlertDialog } = await import('./alert-dialog/YdAlertDialog.vue');
-    expect(YdAlertDialog).toBeDefined();
-  });
-
-  it('YdSheet 应包含方位控制', async () => {
-    const { default: YdSheet } = await import('./sheet/YdSheet.vue');
-    expect(YdSheet).toBeDefined();
-  });
-});
-
-describe('键盘导航基础设施', () => {
-  it('ydsz-vue 提供的 Primitive 应支持 asChild（键盘事件透传）', async () => {
-    const { Primitive } = await import('@ydsz-core/ydsz-vue');
-    expect(Primitive).toBeDefined();
-  });
-
-  it('YdTabs 应包含激活 tab 的 aria 状态', async () => {
-    const YdTabs = await import('./tabs');
-    expect(YdTabs).toBeDefined();
-    expect(YdTabs.YdTabs).toBeDefined();
-  });
-});
-
-describe('焦点管理', () => {
-  it('YdFormMessage 应输出 id 匹配 aria-describedby', async () => {
-    const { default: Comp } = await import('./form/YdFormMessage.vue');
-    expect(Comp).toBeDefined();
-  });
-
-  it('YdFormMessage 应在 isValidating 时输出 role="status"', async () => {
-    const { default: Comp } = await import('./form/YdFormMessage.vue');
-    expect(Comp).toBeDefined();
+  it('YdButton 默认渲染为原生 button', async () => {
+    const { default: YdButton } = await import('./button/YdButton.vue');
+    const wrapper = mount(YdButton);
+    expect(wrapper.element.tagName).toBe('BUTTON');
   });
 });

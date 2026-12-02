@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   adoptSubAppStyles,
   ensureShadowHost,
+  mountSubAppToContainer,
   removeShadowHost,
   SHADOW_HOST_ATTR,
 } from './shadow-container';
@@ -73,6 +74,31 @@ describe('adoptSubAppStyles', () => {
     adoptSubAppStyles(target, []);
 
     expect(target.querySelector('link')).toBeNull();
+  });
+});
+
+describe('mountSubAppToContainer', () => {
+  it('非 shadow 档原样返回宿容器', () => {
+    for (const type of ['snapshot', 'proxy', 'iframe'] as const) {
+      expect(mountSubAppToContainer(type, container, 'app-a')).toBe(container);
+    }
+  });
+
+  it('shadow 档返回 ShadowRoot 并迁入 manifest CSS', () => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = '/assets/shadow-app.css';
+    document.head.appendChild(link);
+
+    const target = mountSubAppToContainer('shadow', container, 'agent-web', [
+      '/assets/shadow-app.css',
+    ]);
+
+    expect(target).toBeInstanceOf(ShadowRoot);
+    expect(
+      (target as ShadowRoot).querySelector('link[data-micro-adopted-style="link"]'),
+    ).not.toBeNull();
+    expect(container.querySelector(`[${SHADOW_HOST_ATTR}]`)).not.toBeNull();
   });
 });
 

@@ -131,10 +131,14 @@ export function initMessageMetricsReporting(): void {
       return;
     }
     if (event === 'unknownAction') {
-      addBreadcrumb('custom', `micro-kernel 收到无 handler 的消息（累计 ${snapshot.unknownAction}）`, {
-        level: 'warning',
-        data: { ...snapshot },
-      });
+      addBreadcrumb(
+        'custom',
+        `micro-kernel 收到无 handler 的消息（累计 ${snapshot.unknownAction}）`,
+        {
+          level: 'warning',
+          data: { ...snapshot },
+        },
+      );
     }
   });
 }
@@ -168,9 +172,7 @@ export function initKernelErrorReporting(): void {
         level: 'error',
         data: { ...decision },
       });
-      window.dispatchEvent(
-        new CustomEvent('micro-kernel:canary-advice', { detail: decision }),
-      );
+      window.dispatchEvent(new CustomEvent('micro-kernel:canary-advice', { detail: decision }));
     }
   });
 }
@@ -180,9 +182,18 @@ export function initKernelErrorReporting(): void {
  *
  * 子应用通过 microBridge.send('router-error', { path, type }) 上报内部
  * 404 / 无权限；宿主记录面包屑（可在监控中定位），供后续统一兜底 UI 接入。
+ *
+ * 注：运行时经延迟 import 获取（避免与 bootstrap 的循环依赖）；上方
+ * `import type { microRuntime }` 仅供类型标注，不可作为值使用。
  */
-export function initRouterErrorReporting(): void {
-  microRuntime?.onAppMessage((message) => {
+export async function initRouterErrorReporting(): Promise<void> {
+  let runtime: typeof microRuntime | null = null;
+  try {
+    runtime = (await import('#/bootstrap')).microRuntime ?? null;
+  } catch {
+    runtime = null;
+  }
+  runtime?.onAppMessage((message) => {
     if (message.action !== ROUTER_ERROR_ACTION) return;
     const payload = message.payload as { path?: string; type?: string } | undefined;
     if (!payload?.path) return;

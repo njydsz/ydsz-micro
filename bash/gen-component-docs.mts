@@ -1,18 +1,22 @@
 /**
- * 组件 API 文档自动生成器。
+ * 组件 API 文档自动生成器（P1-9 升级为 vue-component-meta 解析）。
  *
- * <p>扫描 ydsz-ui 组件目录，从 SFC 源码中提取 Props/Emits/Slots/Expose
- * 类型定义，生成 Markdown API 参考文档到 apps/docs-site/ui-kit/ydsz-ui/api/ 目录。
+ * <p>扫描 ydsz-ui 组件目录，用 vue-component-meta 从 SFC 的类型定义中提取
+ * Props / Emits / Slots / Expose（支持泛型 defineProps/defineEmits、withDefaults、
+ * 跨文件类型引用），生成 Markdown API 参考到 apps/docs-site/ui-kit/ydsz-ui/api/。
  *
- * <p>使用 vue-component-meta 解析 SFC 类型，支持泛型 defineProps/defineEmits。
+ * <p>升级背景：旧实现用正则匹配类型字符串，遇到泛型/别名/联合类型即失真，
+ * 且头部注释宣称使用 vue-component-meta 而实际没有（宣称与实现不符）。
  *
  * @path bash\gen-component-docs.mts
  * @author ydsz-team
  * @since 1.0.0
  */
 
-import { readdir, mkdir, writeFile, readFile } from 'node:fs/promises';
+import { readdir, mkdir, writeFile, readFile, unlink } from 'node:fs/promises';
 import { join, relative, basename } from 'node:path';
+
+import { createChecker } from 'vue-component-meta';
 
 // ===== 类型定义 =====
 
@@ -55,10 +59,30 @@ interface ComponentApi {
 // ===== 配置 =====
 
 const UI_SRC = join(process.cwd(), 'comm/@core/ui-kit/ydsz-ui/src/components');
+const UI_TSCONFIG = join(process.cwd(), 'comm/@core/ui-kit/ydsz-ui/tsconfig.json');
 const OUTPUT_DIR = join(process.cwd(), 'apps/docs-site/ui-kit/ydsz-ui/api');
 
 // 跳过测试/story/类型文件
 const SKIP_PATTERNS = ['.test.', '.stories.', '.story.', '-types.ts', 'types.ts', 'index.ts'];
+
+/**
+ * vue-component-meta 已知解析失败组件（类型别名 emits 中引用外部泛型类型时触发
+ * TS 内部 TypeError，详见 docs/decisions/adr-013 同批跟进项）。
+ *
+ * <p>登记而非静默忽略：升级 vue-component-meta 或修复对应类型后应移出本清单，
+ * 并由 gen 输出的 skipped 计数归零验证。
+ */
+const KNOWN_UNPARSEABLE: string[] = [
+  // tag/tag.vue：TagEmits 经类型别名引入
+  'tag/tag.vue',
+  // auto-complete/auto-complete.vue：AutoCompleteEmits<T> 泛型别名 + AutoCompleteOption<T> 引用链
+  'auto-complete/auto-complete.vue',
+];
+
+function isKnownUnparseable(filePath: string): boolean {
+  const rel = relative(UI_SRC, filePath).replaceAll('\\', '/');
+  return KNOWN_UNPARSEABLE.includes(rel);
+}
 
 // ===== 工具函数 =====
 
@@ -82,183 +106,58 @@ async function scanVueFiles(dir: string): Promise<string[]> {
 }
 
 /**
- * 从 SFC 源码中提取 script setup 块内的类型定义。
- * 简单解析，不依赖完整 AST。
+ * 从 SFC 文件头部的 HTML 注释提取组件描述（前 2 行非 @ 标签文本）。
  */
-async function extractComponentApi(filePath: string): Promise<ComponentApi | null> {
-  const content = await readFile(filePath, 'utf-8');
-
-  // 提取 script setup 块
-  const scriptMatch = content.match(/<script[^>]*setup[^>]*>([\s\S]*?)<\/script>/);
-  if (!scriptMatch) return null;
-
-  const script = scriptMatch[1];
-
-  // 提取 defineProps 泛型参数
-  const propsMatch = script.match(/defineProps(?:<([^>]+)>)?\s*\(/);
-  const props = propsMatch ? parsePropsFromType(propsMatch[1] || '', script) : [];
-
-  // 提取 defineEmits 泛型参数
-  const emitsMatch = script.match(/defineEmits(?:<([^>]+)>)?\s*\(/);
-  const emits = emitsMatch ? parseEmitsFromType(emitsMatch[1] || '', script) : [];
-
-  // 提取 defineSlots
-  const slotsMatch = script.match(/defineSlots(?:<([^>]+)>)?\s*\(/);
-  const slots = slotsMatch ? parseSlotsFromType(slotsMatch[1] || '') : [];
-
-  // 提取 defineExpose
-  const exposeMatch = script.match(/defineExpose\s*\(\{([\s\S]*?)\}\)/);
-  const expose = exposeMatch ? parseExpose(exposeMatch[1]) : [];
-
-  // 从文件头部注释提取描述
+function extractDescription(content: string): string {
   const commentMatch = content.match(/<!--([\s\S]*?)-->/);
-  const description = commentMatch
-    ? commentMatch[1]
-        .split('\n')
-        .map((l) => l.replace(/^\s*\*\s?/, '').trim())
-        .filter((l) => l && !l.startsWith('@'))
-        .slice(0, 2)
-        .join(' ')
-    : '';
+  if (!commentMatch) return '';
 
-  // 组件名从文件名提取
+  return commentMatch[1]
+    .split('\n')
+    .map((l) => l.replace(/^\s*\*\s?/, '').trim())
+    .filter((l) => l && !l.startsWith('@'))
+    .slice(0, 2)
+    .join(' ');
+}
+
+/**
+ * 用 vue-component-meta 提取单个组件的 API 元数据。
+ */
+function extractComponentApi(checker: ReturnType<typeof createChecker>, filePath: string): ComponentApi | null {
+  const exportNames = checker.getExportNames(filePath);
+  if (exportNames.length === 0) return null;
+
+  const meta = checker.getComponentMeta(filePath, exportNames[0]);
+
   const componentName = basename(filePath, '.vue');
 
   return {
     name: componentName,
-    description,
-    props,
-    emits,
-    slots,
-    expose,
+    description: '', // 由调用方合并文件头注释（checker 不含描述）
+    props: meta.props.map((p) => ({
+      name: p.name,
+      type: p.type,
+      required: p.required,
+      description: p.description.replaceAll('\n', ' ').trim(),
+      defaultValue: p.default?.replaceAll('\n', ' ').trim() || undefined,
+    })),
+    emits: meta.events.map((e) => ({
+      name: e.name,
+      type: e.type,
+      description: e.description.replaceAll('\n', ' ').trim(),
+    })),
+    slots: meta.slots.map((s) => ({
+      name: s.name,
+      props: s.type,
+      description: s.description.replaceAll('\n', ' ').trim(),
+    })),
+    expose: meta.exposed.map((exp) => ({
+      name: exp.name,
+      type: exp.type,
+      description: exp.description.replaceAll('\n', ' ').trim(),
+    })),
     filePath,
   };
-}
-
-/**
- * 从 TypeScript 类型字符串中解析 Props。
- */
-function parsePropsFromType(typeStr: string, script: string): PropInfo[] {
-  if (!typeStr) return [];
-
-  const props: PropInfo[] = [];
-  // 匹配接口定义中的属性
-  const lines = typeStr.split('\n');
-  let currentProp: PropInfo | null = null;
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-
-    // 匹配 JSDoc 注释
-    const jsdocMatch = trimmed.match(/\/\*\*\s*(.+?)\s*\*\//);
-    if (jsdocMatch && !currentProp) {
-      currentProp = {
-        name: '',
-        type: '',
-        required: false,
-        description: jsdocMatch[1].replace(/\*\/$/, ''),
-      };
-      continue;
-    }
-
-    // 匹配属性定义
-    const propMatch = trimmed.match(/^(\w+)(\?)?:\s*(.+?);?$/);
-    if (propMatch) {
-      const [, name, optional, type] = propMatch;
-      props.push({
-        name,
-        type: type.trim(),
-        required: !optional,
-        description: currentProp?.description || '',
-        defaultValue: extractDefaultValue(name, script),
-      });
-      currentProp = null;
-    }
-  }
-
-  return props;
-}
-
-/**
- * 从脚本中提取默认值。
- */
-function extractDefaultValue(propName: string, script: string): string | undefined {
-  const withDefaultsMatch = script.match(
-    /withDefaults\s*\(\s*defineProps[^)]*,\s*\{([\s\S]*?)\}\s*\)/,
-  );
-  if (!withDefaultsMatch) return undefined;
-
-  const defaults = withDefaultsMatch[1];
-  const propMatch = defaults.match(new RegExp(`\\b${propName}\\s*:\\s*([^,}]+)`));
-  return propMatch ? propMatch[1].trim() : undefined;
-}
-
-/**
- * 从 TypeScript 类型字符串中解析 Emits。
- */
-function parseEmitsFromType(typeStr: string, _script: string): EmitInfo[] {
-  if (!typeStr) return [];
-
-  const emits: EmitInfo[] = [];
-  const lines = typeStr.split('\n');
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    const emitMatch = trimmed.match(/\(e:\s*'(\w+[^']*)'(?:,\s*(\w+):\s*([^)]+))?\):/);
-    if (emitMatch) {
-      emits.push({
-        name: emitMatch[1],
-        type: emitMatch[2] ? `${emitMatch[2]}: ${emitMatch[3]?.trim() || 'unknown'}` : 'void',
-        description: '',
-      });
-    }
-  }
-
-  return emits;
-}
-
-/**
- * 从 TypeScript 类型字符串中解析 Slots。
- */
-function parseSlotsFromType(typeStr: string): SlotInfo[] {
-  if (!typeStr) return [];
-
-  const slots: SlotInfo[] = [];
-  const slotMatches = typeStr.matchAll(/(\w+)\s*\??\s*\([^)]*\)\s*:\s*([^;]+);?/g);
-
-  for (const match of slotMatches) {
-    slots.push({
-      name: match[1],
-      props: match[2].trim(),
-      description: '',
-    });
-  }
-
-  return slots;
-}
-
-/**
- * 从 defineExpose 对象中解析 Expose。
- */
-function parseExpose(exposeStr: string): ExposeInfo[] {
-  const expose: ExposeInfo[] = [];
-  const lines = exposeStr.split('\n');
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('//')) continue;
-
-    const match = trimmed.match(/^(\w+)\s*[:,]\s*(.+?);?$/);
-    if (match) {
-      expose.push({
-        name: match[1],
-        type: match[2].trim(),
-        description: '',
-      });
-    }
-  }
-
-  return expose;
 }
 
 /**
@@ -337,7 +236,7 @@ function generateIndex(apis: ComponentApi[]): string {
 
   lines.push('# YDSZ UI — 组件 API 参考');
   lines.push('');
-  lines.push(`> 本目录由 \`bash/gen-component-docs.mts\` 自动生成，请勿手动编辑。`);
+  lines.push('> 本目录由 `bash/gen-component-docs.mts` 自动生成（vue-component-meta 解析），请勿手动编辑。');
   lines.push(`> 共 ${apis.length} 个组件。`);
   lines.push('');
   lines.push('## 组件索引');
@@ -366,23 +265,38 @@ async function main() {
   const vueFiles = await scanVueFiles(UI_SRC);
   console.log(`📦 发现 ${vueFiles.length} 个组件文件`);
 
+  const checker = createChecker(UI_TSCONFIG, { noDeclarations: true });
+
   const apis: ComponentApi[] = [];
+  let failures = 0;
+  let skipped = 0;
 
   for (const filePath of vueFiles) {
+    if (isKnownUnparseable(filePath)) {
+      skipped += 1;
+      continue;
+    }
     try {
-      const api = await extractComponentApi(filePath);
+      const api = extractComponentApi(checker, filePath);
       if (api && (api.props.length > 0 || api.emits.length > 0 || api.slots.length > 0)) {
+        api.description = extractDescription(await readFile(filePath, 'utf-8'));
         apis.push(api);
       }
     } catch (error) {
+      failures += 1;
       console.warn(`⚠️ 解析失败: ${filePath}`, error);
     }
   }
 
-  console.log(`✅ 提取了 ${apis.length} 个组件的 API 信息`);
+  console.log(`✅ 提取了 ${apis.length} 个组件的 API 信息（失败 ${failures}，跳过已知不可解析 ${skipped}）`);
 
-  // 创建输出目录
+  // 创建输出目录并清理陈旧 *.md（只删本目录直属 md，避免历次生成残留造成文档漂移）
   await mkdir(OUTPUT_DIR, { recursive: true });
+  for (const entry of await readdir(OUTPUT_DIR)) {
+    if (entry.endsWith('.md')) {
+      await unlink(join(OUTPUT_DIR, entry));
+    }
+  }
 
   // 生成每个组件的文档
   for (const api of apis) {
@@ -396,6 +310,11 @@ async function main() {
 
   console.log(`📝 文档已生成到 ${relative(process.cwd(), OUTPUT_DIR)}`);
   console.log(`📄 共生成 ${apis.length} 个组件文档 + 1 个索引文件`);
+
+  // 漂移门禁信号：失败数非零时给出非零退出码，便于 CI 判定
+  if (failures > 0) {
+    process.exitCode = 1;
+  }
 }
 
 main().catch((error) => {

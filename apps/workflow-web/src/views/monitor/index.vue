@@ -32,9 +32,8 @@ import {
 import { computed, onMounted, ref, watch } from 'vue';
 import * as echarts from 'echarts';
 import { showToast } from '@ydsz/notification';
+import { bottleneckRanking, healthScore } from '#/api/flowEfficiency';
 import {
-  bottleneckRanking,
-  healthScore,
   monitorApproverEfficiency,
   monitorFlowTypeDistribution,
   monitorInstanceTrend,

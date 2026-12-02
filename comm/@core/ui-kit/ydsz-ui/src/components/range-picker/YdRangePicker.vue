@@ -29,6 +29,8 @@ interface Props {
   class?: string;
   /** 禁用日期函数 */
   disabledDate?: (date: Date) => boolean;
+  /** 是否禁用整个选择器（P1-10 补齐声明：模板此前引用了未声明的 disabled） */
+  disabled?: boolean;
   /** 日期格式化模板 */
   format?: string;
   /** v-model 绑定值 */
@@ -45,6 +47,7 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {
   class: undefined,
+  disabled: false,
   disabledDate: undefined,
   format: 'YYYY-MM-DD',
   modelValue: null,

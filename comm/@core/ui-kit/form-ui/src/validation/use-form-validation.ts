@@ -31,6 +31,8 @@
 import type { GenericObject, InvalidSubmissionContext } from 'vee-validate';
 import type { z } from 'zod';
 
+import { unref } from 'vue';
+
 import { useForm } from 'vee-validate';
 
 import { toTypedSchema } from '@vee-validate/zod';
@@ -54,6 +56,32 @@ export interface UseFormValidationOptions<TValues extends GenericObject> {
   onSubmit?: (values: TValues, ctx: { resetForm: () => void }) => void | Promise<void>;
   /** 防抖延迟（ms），用于异步校验默认 300 */
   debounceMs?: number;
+  /**
+   * 错误消息解析器（P1-7）：把 vee-validate/zod 的原始消息转换为展示文案。
+   *
+   * <p>典型用法：传入宿主 i18n 的 `t` 包装，把 schema 中的错误 key 映射为
+   * 当前语种文案（满足 I18N-004：错误提示文案不硬编码）。缺省原样透传。
+   */
+  messageResolver?: (message: string, context: { name: string }) => string;
+}
+
+/** 错误消息解析上下文 */
+export type FormValidationMessageContext = { name: string };
+
+/**
+ * 错误消息解析（纯函数）：空消息原样返回；配置了 resolver 时转换为展示文案。
+ *
+ * @param message vee-validate/zod 原始消息
+ * @param context 字段上下文
+ * @param resolver 转换函数（如宿主 i18n 的 t 包装）
+ */
+export function resolveFormErrorMessage(
+  message: string | undefined,
+  context: FormValidationMessageContext,
+  resolver?: (message: string, context: FormValidationMessageContext) => string,
+): string | undefined {
+  if (!message) return message;
+  return resolver ? resolver(message, context) : message;
 }
 
 /** 表单校验结果 */
@@ -105,6 +133,7 @@ export function useFormValidation<TValues extends GenericObject>(
     onSubmit,
     debounceMs = 300,
     isValidateOnMount = false,
+    messageResolver,
   } = options;
 
   const schema = validationSchema ? toTypedSchema(validationSchema) : undefined;
@@ -147,8 +176,21 @@ export function useFormValidation<TValues extends GenericObject>(
   };
 
   return {
-    defineField: (name, fieldOptions) =>
-      defineField(name as string, getFieldOptions(name, fieldOptions)) as FieldBindHandle,
+    defineField: (name, fieldOptions) => {
+      const bound = defineField(name as string, getFieldOptions(name, fieldOptions)) as FieldBindHandle;
+      // P1-7：vee-validate 的 defineField 返回 value/errorMessage 均为 ref；
+      // 无论是否配置 resolver，都统一解包，保证 FieldBindHandle 对外是字符串/未知值语义。
+      const currentName = name as string;
+      return {
+        get value() {
+          return bound.value;
+        },
+        get errorMessage() {
+          const raw = unref(bound.errorMessage as unknown) as string | undefined;
+          return resolveFormErrorMessage(raw, { name: currentName }, messageResolver);
+        },
+      } as FieldBindHandle;
+    },
     errors,
     handleSubmit: onSubmit
       ? (onValid) =>

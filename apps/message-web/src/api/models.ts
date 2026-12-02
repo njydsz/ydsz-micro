@@ -211,16 +211,6 @@ export interface MessageSendDTO {
 }
 
 /**
- * HttpServletResponse（占位：未找到 Java 源文件或内部类定义，可能为内部静态类或生成器扫描遗漏）
- *
- * 此 interface 为生成器兜底产出，建议在 Java 侧将此类提取为独立文件
- * 或在父类中确保内部类可被扫描识别，以便生成完整字段信息。
- */
-export interface HttpServletResponse {
-  // TODO: 占位 interface，字段信息缺失。请在 Java 侧补充源文件定义。
-}
-
-/**
  * P1-4: 消息反馈请求 DTO
  */
 export interface MessageFeedbackDTO {
@@ -899,6 +889,26 @@ export interface MessageSendResultVO {
   developerMessage?: string;
   /** 建议重试等待秒数（单位秒，取自 com.njydsz.common.exception.enums.ExceptionCode#retryAfterSeconds()）。 */
   retryAfter?: number;
+}
+
+/**
+ * 业务异常错误码视图对象。
+ *
+ * 用于 `GET /system/error-codes` 端点，将全局错误码注册表（{@link
+ * com.njydsz.common.exception.code.ErrorCodeTable}）中的错误码暴露给前端/第三方系统。
+ * 前端可根据此数据自动生成错误码 → i18n 文案映射，消除手工同步 `errors.ts` 的维护成本。
+ */
+export interface ErrorCodeVO {
+  /** 错误码（如 B90001） */
+  code?: string;
+  /** i18n 消息键（如 system.config.not.found） */
+  messageKey?: string;
+  /** HTTP 状态码（如 404） */
+  httpStatus?: number;
+  /** 模块名（如 system） */
+  module?: string;
+  /** 模块描述（如 系统管理） */
+  moduleDescription?: string;
 }
 
 /**

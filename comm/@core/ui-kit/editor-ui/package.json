@@ -1,0 +1,47 @@
+{
+  "name": "@ydsz-core/editor-ui",
+  "version": "0.1.0",
+  "homepage": "https://github.com/ydsz/vue-ydsz-admin",
+  "bugs": {
+    "url": "https://github.com/ydsz/vue-ydsz-admin/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ydsz/vue-ydsz-admin.git",
+    "directory": "comm/@core/ui-kit/editor-ui"
+  },
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build": "pnpm unbuild",
+    "type-check": "tsc --noEmit",
+    "prepublishOnly": "npm run build"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "main": "./dist/index.mjs",
+  "module": "./dist/index.mjs",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "development": "./src/index.ts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "default": "./dist/index.mjs"
+      }
+    }
+  },
+  "dependencies": {
+    "@ydsz-core/design-tokens": "workspace:*",
+    "@ydsz-core/icons": "workspace:*",
+    "vue": "catalog:"
+  }
+}

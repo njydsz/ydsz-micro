@@ -13,18 +13,29 @@ import { computed, onMounted, ref, watch } from 'vue';
 
 import { useI18n } from '#/composables/use-i18n';
 import {
-  type SearchRequest,
-  type SearchResponse,
-  type SearchResultItem,
-  type HotKeyword,
-  type SearchSummary,
-  search,
   hotKeywords,
-  zeroResultKeywords,
+  search,
   summary,
+  zeroResultKeywords,
 } from '#/api/globalSearch';
+import type { SearchHit, SearchRequest, SearchResponse } from '#/api/models';
 
 const { t } = useI18n();
+
+/**
+ * 热门关键词条目。后端 /search/analytics/hot 返回 List&lt;Map&gt;，生成契约退化为
+ * Record&lt;string, unknown&gt;[]；按云顶编码规范 §3.1 在调用点做类型收窄。
+ */
+interface HotKeywordItem {
+  keyword?: string;
+  count?: number;
+}
+
+/** 搜索概览。后端 /search/analytics/summary 未固定具名 VO，生成契约为 unknown；同上收窄。 */
+interface SearchSummaryItem {
+  totalSearches?: number;
+  zeroResultRate?: number;
+}
 
 // ======================== 状态 ========================
 
@@ -50,10 +61,10 @@ const pageSize = ref(20);
 const sessionId = ref(crypto.randomUUID());
 
 /** 热门关键词 */
-const hotWords = ref<HotKeyword[]>([]);
+const hotWords = ref<HotKeywordItem[]>([]);
 
 /** 搜索概览 */
-const searchSummary = ref<SearchSummary>({});
+const searchSummary = ref<SearchSummaryItem>({});
 
 // ======================== 分类选项 ========================
 
@@ -108,9 +119,9 @@ function handlePageChange(page: number) {
 }
 
 /** 结果点击 */
-function handleItemClick(item: SearchResultItem, position: number) {
-  if (item.url) {
-    window.open(item.url, '_blank');
+function handleItemClick(item: SearchHit, position: number) {
+  if (item.path) {
+    window.open(item.path, '_blank');
   }
 }
 
@@ -118,9 +129,9 @@ function handleItemClick(item: SearchResultItem, position: number) {
 
 onMounted(async () => {
   try {
-    const [hot, sum] = await Promise.all([hotKeywords(8), summary()]);
-    hotWords.value = hot || [];
-    searchSummary.value = sum || {};
+    const [hot, sum] = await Promise.all([hotKeywords({ limit: 8 }), summary()]);
+    hotWords.value = (hot || []) as HotKeywordItem[];
+    searchSummary.value = (sum || {}) as SearchSummaryItem;
   } catch {
     // 分析接口非关键，静默失败
   }
@@ -222,7 +233,7 @@ watch(keyword, () => {
       </div>
     </div>
 
-    <div v-else-if="!searchResult.items?.length" class="py-12 text-center text-gray-400">
+    <div v-else-if="!searchResult.hits?.length" class="py-12 text-center text-gray-400">
       {{ t('system.search.noResult') }}
       <div v-if="(searchSummary.zeroResultRate || 0) > 0" class="mt-2 text-xs">
         {{ t('system.search.zeroResultRate') }}:
@@ -238,7 +249,7 @@ watch(keyword, () => {
       :aria-label="t('system.search.resultCount')"
     >
       <div
-        v-for="(item, idx) in searchResult.items"
+        v-for="(item, idx) in searchResult.hits"
         :key="item.id || idx"
         class="result-item cursor-pointer rounded-md border p-4 transition-colors hover:bg-gray-50"
         role="option"
@@ -249,14 +260,13 @@ watch(keyword, () => {
       >
         <div class="mb-1 flex items-center gap-2">
           <span class="rounded bg-blue-100 px-2 py-0.5 text-xs text-blue-700">
-            {{ item.typeName || item.type || t('system.search.unknown') }}
+            {{ item.type || t('system.search.unknown') }}
           </span>
           <span class="text-sm font-medium">{{ item.title || item.id }}</span>
         </div>
-        <p v-if="item.content" class="text-sm text-gray-600">{{ item.content }}</p>
-        <div v-if="item.highlight?.length" class="mt-1 text-xs text-gray-400">
-          <!-- @index-key 只读展示列表，无稳定唯一标识，索引即元素身份 -->
-          <span v-for="(h, i) in item.highlight" :key="i" class="mr-2" v-safe-html="h" />
+        <p v-if="item.snippet" class="text-sm text-gray-600">{{ item.snippet }}</p>
+        <div v-if="item.highlight" class="mt-1 text-xs text-gray-400">
+          <span class="mr-2" v-safe-html="item.highlight" />
         </div>
       </div>
     </div>

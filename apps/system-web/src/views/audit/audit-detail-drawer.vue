@@ -8,7 +8,7 @@
 <script lang="ts" setup>
 /**
  * 审计详情抽屉
- * <p>暴露方法 open(row: AuditLog) 用于父组件打开抽屉查看单条审计记录的全部信息。
+ * <p>暴露方法 open(row: AuditLogVO) 用于父组件打开抽屉查看单条审计记录的全部信息。
  *
  * @author ydsz-team
  * @since 1.0.0
@@ -24,7 +24,7 @@ import {
   YdEmptyState,
 } from '@ydsz-core/ydsz-ui';
 
-import type { AuditLog } from '#/api/models';
+import type { AuditLogVO } from '#/api/models';
 
 defineOptions({ name: 'AuditDetailDrawer' });
 
@@ -34,7 +34,7 @@ const { t } = useI18n();
 const visible = ref(false);
 
 /** 当前审计记录 */
-const record = ref<AuditLog | null>(null);
+const record = ref<AuditLogVO | null>(null);
 
 /** 抽屉标题 */
 const drawerTitle = computed(() => {
@@ -76,7 +76,7 @@ const statusTagConfig = computed(() => {
  * 打开抽屉
  * @param row 审计记录
  */
-function open(row: AuditLog): void {
+function open(row: AuditLogVO): void {
   record.value = row;
   visible.value = true;
 }

@@ -26,7 +26,7 @@ import { YdConfirm } from '@ydsz-core/popup-ui';
 
 import { useYDSZVxeGrid } from '#/adapter/vxe-table';
 import { page, remove } from '#/api/appInfo';
-import type { AppInfoPageQuery, AppInfoVO, PageQuery } from '#/api/models';
+import type { AppInfoVO, PageQuery } from '#/api/models';
 
 import AppForm from './app-form.vue';
 import { useI18n } from 'vue-i18n';
@@ -38,7 +38,20 @@ defineOptions({ name: 'AppManagement' });
 /** 行类型：真实契约 AppInfoVO（字段以 models.ts 为准） */
 type AppRow = AppInfoVO;
 
-/** 分页查询参数：契约 AppInfoPageQuery + 通用分页字段（models.ts PageQuery） */
+/**
+ * 应用分页过滤参数。
+ *
+ * <p>后端契约未单独导出该查询 DTO，这里按契约字段本地声明，与生成件解耦。
+ */
+type AppInfoPageQuery = {
+  serialVersionUID?: number;
+  /** 请求参数包装（沿用既有 vxe proxyConfig 调用形态） */
+  query?: unknown;
+  appName?: string;
+  status?: string;
+};
+
+/** 分页查询参数：本地过滤字段 + 通用分页字段（models.ts PageQuery） */
 type AppPageQueryParams = AppInfoPageQuery & PageQuery;
 
 /** 状态是否启用（后端 status 为字符串，兼容 '1' / 'ENABLED' 两种取值） */

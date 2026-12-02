@@ -22,7 +22,21 @@ import { CheckboxIndicator, CheckboxRoot, useForwardPropsEmits } from '@ydsz-cor
 
 type ClassValue = string | Record<string, boolean> | (string | Record<string, boolean>)[];
 
-const props = defineProps<CheckboxRootProps & { class?: ClassValue; indeterminate?: boolean }>();
+const props = defineProps<
+  CheckboxRootProps & {
+    class?: ClassValue;
+    /**
+     * 半选态（全选场景：「子项部分选中」）。
+     *
+     * 实现约束：radix CheckboxRoot 仅在 checked 为真值时渲染指示器，因此
+     * 未显式设置 checked/defaultChecked 时，本组件会把 indeterminate 映射为
+     * `checked='indeterminate'` 以驱动 Minus 图标渲染；显式传入的 checked
+     * 优先，不被覆盖。
+     */
+    indeterminate?: boolean;
+  }
+>();
+
 const emits = defineEmits<CheckboxRootEmits>();
 
 const delegatedProps = computed(() => {
@@ -31,11 +45,28 @@ const delegatedProps = computed(() => {
   return delegated;
 });
 
+/**
+ * P1-10：indeterminate 单独设置也应显示半选图标（此前需与 checked 同传，属体验缺陷）。
+ *
+ * <p>不能走 delegatedProps 注入：`useForwardPropsEmits` 会按父组件 vnode.props 的
+ * key 集合过滤转发字段，运行时新增的 `checked` 会被丢弃。因此在模板上显式绑定。
+ * 优先级：显式 checked > defaultChecked > indeterminate → 'indeterminate'。
+ */
+const resolvedChecked = computed<boolean | 'indeterminate' | undefined>(() => {
+  // 注意：Boolean 型 prop 未传时 Vue 运行时默认为 false 而非 undefined，
+  // 因此这里按真值判定"是否显式设置"。
+  if (props.checked === true || props.checked === 'indeterminate') return props.checked;
+  if (props.defaultChecked) return props.defaultChecked;
+  if (props.indeterminate) return 'indeterminate';
+  return undefined;
+});
+
 const forwarded = useForwardPropsEmits(delegatedProps, emits);
 </script>
 
 <template>
   <CheckboxRoot
+    :checked="resolvedChecked"
     v-bind="forwarded"
     :class="
       cn(

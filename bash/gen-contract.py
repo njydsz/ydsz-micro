@@ -415,7 +415,7 @@ class JavaSource:
                     field_positions[fname] = m.start()
             # 2) private [final] Type name;
             pat = re.compile(
-                r"\bprivate\s+(?:final\s+|static\s+final\s+|transient\s+)*([\w.$<>?,\s]+?)\s+(\w+)\s*(?:=|;)",
+                r"\bprivate\s+(?:final\s+|static\s+final\s+|transient\s+|volatile\s+|static\s+)*([\w.$<>?,\s]+?)\s+(\w+)\s*(?:=|;)",
                 re.S,
             )
             for m in pat.finditer(self.src):
@@ -584,7 +584,7 @@ class JavaSource:
         if self._field_docs is None:
             docs: Dict[str, str] = {}
             pat = re.compile(
-                r"^[ \t]*(?:(?:private|public|protected)\s+)?(?:final\s+|static\s+final\s+|transient\s+)*"
+                r"^[ \t]*(?:(?:private|public|protected)\s+)?(?:final\s+|static\s+final\s+|transient\s+|volatile\s+|static\s+)*"
                 r"(?:@\w+(?:\([^)]*\))?\s*)*([\w.$<>?,\s\[\]]+?)\s+(\w+)\s*(?:=|;)", re.M)
             for m in pat.finditer(self.src):
                 fname = m.group(2)
@@ -1352,9 +1352,16 @@ def gen_api_file(svc: str, ctrl_name: str, endpoints: List[Dict[str, Any]], buil
         # 二者必须并行收集：早前循环直接拿 form_params 里的字符串当 dict 用，
         # 任何"multipart + 普通表单字段"的接口都会 TypeError 中断整个契约 job。
         form_param_objs: List[Dict[str, Any]] = []
+        # 未注解的复杂 query 参数（Spring @ModelAttribute 语义，如 search(SearchRequest request)）
+        # 必须整体作为扁平 params 对象传参；若包成 { request?: DTO }，qs 会序列化成
+        # request.xxx=...，后端按扁平前缀绑定将全部取到 null（静默错绑，比报错更难发现）。
+        flat_query_type: Optional[str] = None
         for p in ep["params"]:
             pt = java_to_ts(builder.convert(p["type"]), builder)
             used_types.extend(collect_type_names(pt))
+            if p["kind"] == "query" and p["type"].simple in builder.components:
+                flat_query_type = pt
+                continue
             if p["kind"] == "path":
                 path_params.append(f"    {camel(p['name'])}: {pt};")
             elif p["kind"] == "query":
@@ -1391,6 +1398,8 @@ def gen_api_file(svc: str, ctrl_name: str, endpoints: List[Dict[str, Any]], buil
         params_fields = query_params + form_params
         if params_fields:
             sig_parts.append(f"params: {{\n{chr(10).join(params_fields)}\n  }}")
+        elif flat_query_type:
+            sig_parts.append(f"params: {flat_query_type}")
         if body_param:
             sig_parts.append(f"data: {body_param[1]}")
         sig = ", ".join(sig_parts) if sig_parts else ""
@@ -1399,12 +1408,12 @@ def gen_api_file(svc: str, ctrl_name: str, endpoints: List[Dict[str, Any]], buil
         args = []
         if body_param:
             args.append("data")
-        if query_params or form_params:
+        if query_params or form_params or flat_query_type:
             args.append("{ params }")
         # DELETE 无 (url, data) 重载：请求体需并入 config（{ data } 或 { data, params }）
         if verb == "delete" and body_param:
             config_kv = ["data"]
-            if query_params or form_params:
+            if query_params or form_params or flat_query_type:
                 config_kv.append("params")
             args = ["{{ {0} }}".format(", ".join(config_kv))]
         call_args = ", ".join(args)

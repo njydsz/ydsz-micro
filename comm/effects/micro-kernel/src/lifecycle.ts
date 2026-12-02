@@ -21,7 +21,7 @@ import { loadApp, removeStylesheets } from './loader';
 import { getAppPerformanceTracker } from './app-performance';
 import { mark, measure } from './performance-utils';
 import { applyRuntimeCssScope, removeRuntimeCssScope } from './runtime-css-scope';
-import { adoptSubAppStyles, ensureShadowHost, removeShadowHost } from './shadow-container';
+import { mountSubAppToContainer, removeShadowHost } from './shadow-container';
 import {
   createSandboxStrategy,
   type IframeSandboxStrategy,
@@ -174,11 +174,15 @@ export async function activateApp(
   } else if (strategy.type === 'shadow') {
     // v4.5 P1-04: Shadow DOM 容器隔离（实验性）——子应用挂载到 Shadow Root，
     // 样式天然不外溢；构建期 CSS link / dev HMR 内联样式迁入 shadow 树。
-    const { target } = ensureShadowHost(container, config.name);
+    const target = mountSubAppToContainer(
+      'shadow',
+      container,
+      config.name,
+      instance.manifest?.css ?? [],
+    );
     mountProps.container = target;
     // v4.5 P1-06: 弹层/门户定向约定——子应用可把 teleport 目标设为该 ShadowRoot
-    mountProps.shadowRoot = target;
-    adoptSubAppStyles(target, instance.manifest?.css ?? []);
+    mountProps.shadowRoot = target as ShadowRoot;
   } else if (strategy.type === 'iframe') {
     const iframeStrategy = strategy as IframeSandboxStrategy;
     if (iframeStrategy.container) mountProps.container = iframeStrategy.container;

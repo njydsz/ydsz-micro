@@ -57,7 +57,7 @@ export interface FlowCategoryDTO {
  * 抄送查询参数。
  *
  * P0-3: 抄送中心查询参数。 P1-7a: 继承 PageQuery 复用分页安全校验（@Min/@Max/@Pattern + safeOrderBy）。
- * 命名合规说明（26.09.01 DDD 分层规范）：查询请求参数置于 `query/` 包下、以 `Query` 结尾
+ * 命名合规说明（26.10.01 DDD 分层规范）：查询请求参数置于 `query/` 包下、以 `Query` 结尾
  * （符合 §34.2.1 表格：query/ 查询请求参数 以 Query 结尾）。
  */
 export interface FlowCcQuery {
@@ -569,7 +569,6 @@ export interface StringVO {
  * 用于标识审批流程中耗时较长、处理数量较多的瓶颈节点，帮助定位流程优化点。
  */
 export interface FlowBottleneckVO {
-  serialVersionUID?: number;
   /** 节点编码 */
   nodeCode?: string;
   /** 节点名称 */
@@ -587,7 +586,6 @@ export interface FlowBottleneckVO {
  * 长时间运行（LONG_RUNNING）等类型，支持按告警等级分类。
  */
 export interface FlowAnomalyVO {
-  serialVersionUID?: number;
   /** 异常类型：STUCK / HIGH_REJECTION / LONG_RUNNING */
   type?: string;
   /** 告警等级：RED / YELLOW / ORANGE */
@@ -622,7 +620,6 @@ export interface FlowAnomalyVO {
  * 用于评估流程定义迁移对正在运行实例的影响，提供风险等级和建议。
  */
 export interface FlowMigrationImpactVO {
-  serialVersionUID?: number;
   /** 原流程定义 ID */
   oldDefinitionId?: string;
   /** 目标流程定义 ID */
@@ -645,7 +642,6 @@ export interface FlowMigrationImpactVO {
  * FlowAttachment 视图对象。
  */
 export interface FlowAttachmentVO {
-  serialVersionUID?: number;
   id?: string;
   instanceId?: string;
   taskId?: string;
@@ -706,7 +702,6 @@ export interface FlowAttachmentPreviewDTO {
  * FlowCategory 视图对象。
  */
 export interface FlowCategoryVO {
-  serialVersionUID?: number;
   id?: string;
   categoryCode?: string;
   categoryName?: string;
@@ -761,7 +756,6 @@ export interface FlowCategoryTreeVO {
  * FlowCc 视图对象。
  */
 export interface FlowCcVO {
-  serialVersionUID?: number;
   id?: string;
   instanceId?: string;
   taskId?: string;
@@ -792,7 +786,6 @@ export interface FlowCcVO {
  * FlowComment 视图对象。
  */
 export interface FlowCommentVO {
-  serialVersionUID?: number;
   id?: string;
   instanceId?: string;
   taskId?: string;
@@ -819,7 +812,6 @@ export interface FlowCommentVO {
  * FlowQuickComment 视图对象。
  */
 export interface FlowQuickCommentVO {
-  serialVersionUID?: number;
   id?: string;
   userId?: string;
   content?: string;
@@ -843,7 +835,6 @@ export interface FlowQuickCommentVO {
  * 用于返回批量部署流程定义操作的成功与失败统计信息。
  */
 export interface FlowBatchDeployResultVO {
-  serialVersionUID?: number;
   /** 成功部署的数量 */
   successCount?: number;
   /** 部署失败的数量 */
@@ -862,7 +853,6 @@ export interface FlowBatchDeployResultVO {
  * 批量部署失败条目。
  */
 export interface FailedDeployItemVO {
-  serialVersionUID?: number;
   /** 文件名 */
   fileName?: string;
   /** 失败原因 */
@@ -875,7 +865,6 @@ export interface FailedDeployItemVO {
  * 用于 Controller 层返回流程定义数据，对应实体 FlowDefinition。
  */
 export interface FlowDefinitionVO {
-  serialVersionUID?: number;
   /** 主键 ID */
   id?: string;
   /** 流程编码（业务语义，如 project_initiation） */
@@ -939,7 +928,6 @@ export interface FlowDefinitionVO {
  * 聚合流程定义、节点列表、跳转条件和只读标识，用于流程设计器初始化加载。
  */
 export interface FlowDefinitionDetailVO {
-  serialVersionUID?: number;
   /** 流程定义基本信息 */
   definition?: FlowDefinitionVO;
   /** 节点列表 */
@@ -959,7 +947,6 @@ export interface FlowDefinitionDetailVO {
  * 提供等价的互斥语义同时避免内置锁的局限性。
  */
 export interface FlowNodeVO {
-  serialVersionUID?: number;
   id?: string;
   definitionId?: string;
   flowCode?: string;
@@ -981,21 +968,21 @@ export interface FlowNodeVO {
   updatedBy?: string;
   updatedAt?: string;
   /** ext JSON 懒解析缓存（不参与序列化）。 */
-  parsedExt?: Record<string, unknown>;
+  parsedExt?: Record<string, Record<string, unknown>>;
   /** SLA 配置懒解析缓存（不参与序列化）。 */
-  parsedSlaConfig?: Record<string, unknown>;
+  parsedSlaConfig?: SlaConfigVO;
   /** 服务节点配置懒解析缓存（不参与序列化）。 */
-  parsedServiceNodeConfig?: Record<string, unknown>;
+  parsedServiceNodeConfig?: 'HTTP' | 'SCRIPT' | 'AUTO_PASS';
   /** 会签配置懒解析缓存（不参与序列化）。 */
-  parsedCountersignConfig?: Record<string, unknown>;
+  parsedCountersignConfig?: CountersignConfigVO;
   /** 办理人配置懒解析缓存（不参与序列化）。 */
-  parsedAssigneeConfig?: Record<string, unknown>;
+  parsedAssigneeConfig?: 'AUTO_PASS' | 'TRANSFER_ADMIN' | 'ASSIGN_SPECIFIED';
   /** AI 审批节点配置懒解析缓存（不参与序列化）。 */
-  parsedAiAgentNodeConfig?: Record<string, unknown>;
+  parsedAiAgentNodeConfig?: 'AUTO_PASS' | 'AUTO_REJECT' | 'TRANSFER_ADMIN' | 'RETRY';
   /** 驳回策略配置懒解析缓存（不参与序列化）。 */
-  parsedRejectStrategyConfig?: Record<string, unknown>;
+  parsedRejectStrategyConfig?: 'PREVIOUS' | 'INITIATOR' | 'ANY_NODE' | 'CUSTOM';
   /** 催办通道配置懒解析缓存（不参与序列化）。 */
-  parsedUrgeChannelConfig?: Record<string, unknown>;
+  parsedUrgeChannelConfig?: UrgeChannelConfigVO;
   /** 实例级可重入锁，用于懒解析 double-check（不参与序列化）。 */
   parseLock?: Record<string, unknown>;
   extMap?: string;
@@ -1016,13 +1003,89 @@ export interface FlowNodeVO {
 }
 
 /**
+ * SLA 超时配置值对象。
+ *
+ * 封装节点 ext JSON 中的超时相关配置，提供类型安全的访问方式。
+ * 替代 FlowNodeVO#getTimeoutMinutes()、FlowNodeVO#getTimeoutStrategy()、
+ * FlowNodeVO#getEscalateUser() 等弱类型 getter。
+ * 使用示例：
+ * <pre>{@code
+ * SlaConfig sla = SlaConfigVO.fromExt(node.getExtMap());
+ * if (sla.isTimeoutEnabled()) {
+ * LocalDateTime dueAt = sla.calculateDueAt(task.getClaimAt());
+ * }
+ * }</pre>
+ * 架构合规说明（26.10.01 DDD 分层规范）：值对象置于 `domain/vo/` 包下，
+ * 以 `Config` 结尾，不可变对象（所有字段 final）。
+ */
+export interface SlaConfigVO {
+  /** 超时分钟数（≤0 表示不启用超时） */
+  timeoutMinutes?: number;
+  /** 超时后触发的动作 */
+  action?: 'REMIND' | 'NOTIFY' | 'ESCALATE' | 'AUTO_PASS' | 'AUTO_REJECT';
+  /** 升级用户 ID（ESCALATE 动作时有效） */
+  escalateUserId?: string;
+}
+
+/**
+ * 会签配置值对象。
+ *
+ * 封装节点 ext JSON 中会签相关的配置，提供类型安全的访问方式。
+ * 替代从 ext Map 中直接获取 performType / approveCount / votePassRate 等弱类型方式。
+ * 会签类型：
+ * FlowPerformType#OR — 或签：任一人通过即推进
+ * FlowPerformType#PARALLEL — 并行会签：全部通过才推进
+ * FlowPerformType#WEIGHTED — 票签：加权投票，通过率 ≥ votePassRate 时推进
+ * 架构合规说明（26.10.01 DDD 分层规范）：值对象置于 `domain/vo/` 包下，
+ * 以 `Config` 结尾，不可变对象（所有字段 final）。
+ */
+export interface CountersignConfigVO {
+  /** 票签通过率计算精度（小数位，与 WeightedCountersignStrategy 对齐） */
+  RATE_SCALE?: number;
+  /** 会签类型 */
+  performType?: 'OR' | 'PARALLEL';
+  /** 会签所需通过人数（PARALLEL 模式：会签总人数） */
+  approveCount?: number;
+  /** 通过率阈值（0~1，WEIGHTED 模式使用） */
+  votePassRate?: number;
+}
+
+/**
+ * 催办通道配置值对象。
+ *
+ * 借鉴 Flowlong 的多路催办通道能力，允许在 SLA 配置 / 流程定义 / 节点级别配置催办通道。
+ * 支持 INAPP（站内信）/ EMAIL（邮件）/ WEBHOOK（机器人）/ SMS（短信）等多通道。
+ * ext JSON 配置：
+ * `urgeChannels`：催办通道列表（JSON 数组，默认 ["INAPP"]）
+ * `urgeIntervalMinutes`：催办间隔分钟数（默认 30）
+ * `urgeMaxCount`：最大催办次数（默认 3）
+ * `urgeEnabled`：是否启用催办通知（默认 true）
+ * 架构合规说明（26.10.01 DDD 分层规范）：值对象置于 `domain/vo/` 包下，
+ * 以 `Config` 结尾，不可变对象。
+ */
+export interface UrgeChannelConfigVO {
+  /** 集合初始容量 */
+  COLLECTION_CAPACITY?: number;
+  /** 默认催办通道 */
+  DEFAULT_URGE_CHANNELS?: string[];
+  /** 催办通道列表 */
+  urgeChannels?: string[];
+  /** 催办间隔分钟数 */
+  urgeIntervalMinutes?: number;
+  /** 最大催办次数 */
+  urgeMaxCount?: number;
+  /** 是否启用催办通知 */
+  urgeEnabled?: boolean;
+  validChannels?: string;
+}
+
+/**
  * FlowSkip 视图对象。
  *
  * 提供 ext JSON 的懒解析 getter 方法，避免调用方重复编写解析逻辑。
  * 解析结果缓存在 `parsedExt` 中，同一 VO 多次调用只解析一次。
  */
 export interface FlowSkipVO {
-  serialVersionUID?: number;
   id?: string;
   definitionId?: string;
   flowCode?: string;
@@ -1044,7 +1107,7 @@ export interface FlowSkipVO {
   updatedBy?: string;
   updatedAt?: string;
   /** ext JSON 懒解析缓存（不参与序列化）。 */
-  parsedExt?: Record<string, unknown>;
+  parsedExt?: Record<string, Record<string, unknown>>;
   extMap?: string;
   sourceRef?: string;
   sequenceFlowId?: string;
@@ -1056,7 +1119,6 @@ export interface FlowSkipVO {
  * 记录某一流程定义的版本信息，用于版本管理和发布记录。
  */
 export interface FlowDefinitionVersionVO {
-  serialVersionUID?: number;
   /** 版本记录主键 ID */
   id?: string;
   /** 流程编码 */
@@ -1079,7 +1141,6 @@ export interface FlowDefinitionVersionVO {
  * 记录两个版本之间节点和跳转条件的变化详情，用于版本对比功能。
  */
 export interface FlowDefinitionDiffVO {
-  serialVersionUID?: number;
   /** 第一个版本号 */
   v1?: number;
   /** 第二个版本号 */
@@ -1096,7 +1157,6 @@ export interface FlowDefinitionDiffVO {
  * 用于返回流程版本回滚操作的结果，包含回滚前后的版本信息。
  */
 export interface FlowRollbackResultVO {
-  serialVersionUID?: number;
   /** 是否回滚成功 */
   isSuccess?: boolean;
   /** 结果描述信息 */
@@ -1113,7 +1173,6 @@ export interface FlowRollbackResultVO {
  * FlowEventSubscription 视图对象。
  */
 export interface FlowEventSubscriptionVO {
-  serialVersionUID?: number;
   id?: string;
   instanceId?: string;
   definitionId?: string;
@@ -1142,7 +1201,6 @@ export interface FlowEventSubscriptionVO {
  * FlowDelegateAuth 视图对象。
  */
 export interface FlowDelegateAuthVO {
-  serialVersionUID?: number;
   id?: string;
   ownerUserId?: string;
   ownerUserName?: string;
@@ -1163,6 +1221,54 @@ export interface FlowDelegateAuthVO {
   createdAt?: string;
   updatedBy?: string;
   updatedAt?: string;
+}
+
+/**
+ * 流程效率统计视图对象
+ *
+ * 用于展示审批流程的整体效率指标，包括任务总数、平均耗时、代理率及逾期率。
+ */
+export interface FlowEfficiencyStatsVO {
+  /** 任务总数 */
+  totalCount?: number;
+  /** 平均耗时（毫秒） */
+  avgDurationMs?: number;
+  /** 代理率（0~1） */
+  proxyRate?: number;
+  /** 逾期率（0~1） */
+  overdueRate?: number;
+}
+
+/**
+ * 办理人效率统计视图对象
+ *
+ * 用于展示指定办理人的审批效率数据，包括完成数量、平均耗时及累计耗时。
+ */
+export interface FlowApproverEfficiencyVO {
+  /** 办理人用户 ID */
+  userId?: string;
+  /** 办理人姓名 */
+  userName?: string;
+  /** 已完成审批数量 */
+  completedCount?: number;
+  /** 平均审批耗时（毫秒） */
+  avgDurationMs?: number;
+  /** 累计审批耗时（毫秒） */
+  totalDurationMs?: number;
+}
+
+/**
+ * 流程趋势数据视图对象
+ *
+ * 用于按时间维度展示审批流程的数量与耗时变化趋势，适用于折线图等可视化场景。
+ */
+export interface FlowTrendVO {
+  /** 时间标签（如 "2024-01"、"2024-W03"） */
+  timeLabel?: string;
+  /** 该时间段内的任务数量 */
+  count?: number;
+  /** 该时间段内的平均耗时（毫秒） */
+  avgDurationMs?: number;
 }
 
 /**
@@ -1204,7 +1310,7 @@ export interface EmbeddedApprovalViewDTO {
   isCanRecall?: boolean;
   /** 流程是否已结束 */
   isFinished?: boolean;
-  /** 友好提示（如"未发起流程"/"流程已结束"） */
+  /** 友好提示（如"未发起流程"/I18n.message("workflow.embedded.finished")） */
   message?: string;
   /** 任务 ID */
   taskId?: string;
@@ -1383,7 +1489,6 @@ export interface CurrentTaskView {
  * 用于返回批量启动流程实例操作的成功与失败统计信息。
  */
 export interface FlowBatchStartResultVO {
-  serialVersionUID?: number;
   /** 成功启动的数量 */
   successCount?: number;
   /** 启动失败的数量 */
@@ -1404,7 +1509,6 @@ export interface FlowBatchStartResultVO {
  * 批量启动失败条目。
  */
 export interface FailedItemVO {
-  serialVersionUID?: number;
   /** 条目序号 */
   index?: number;
   /** 流程编码 */
@@ -1419,7 +1523,6 @@ export interface FailedItemVO {
  * 标识流程中可以执行撤回操作的已完成节点，用于撤回功能的可选节点展示。
  */
 export interface FlowRecallableNodeVO {
-  serialVersionUID?: number;
   /** 节点编码 */
   nodeCode?: string;
   /** 节点名称 */
@@ -1436,7 +1539,6 @@ export interface FlowRecallableNodeVO {
  * 记录流程实例中每个节点的审批操作历史，包含操作人、操作动作、时间等信息。
  */
 export interface FlowAuditTrailVO {
-  serialVersionUID?: number;
   /** 审计记录主键 ID */
   id?: string;
   /** 流程实例 ID */
@@ -1473,7 +1575,6 @@ export interface FlowAuditTrailVO {
  * 聚合流程实例的历史任务、审计日志和当前任务，按时间顺序展示流程执行全过程。
  */
 export interface FlowTimelineVO {
-  serialVersionUID?: number;
   /** 事件类型：HIS_TASK（历史任务）/ AUDIT_LOG（审计日志）/ CURRENT_TASK（当前任务） */
   type?: string;
   /** 事件发生时间戳 */
@@ -1499,11 +1600,10 @@ export interface FlowTimelineVO {
  *
  * 用于流程图查询接口（高亮当前节点），包含流程定义、节点列表和跳转列表。
  * 替代 `Map<String, Object>` 返回值，提供编译期类型安全。
- * 架构合规说明（26.09.01 DDD 分层规范）：视图对象置于 `domain/vo/` 包下，
+ * 架构合规说明（26.10.01 DDD 分层规范）：视图对象置于 `domain/vo/` 包下，
  * 以 `VO` 结尾（符合 §34.2.1 表格：vo/ 视图对象）。
  */
 export interface FlowDiagramVO {
-  serialVersionUID?: number;
   /** 流程定义基本信息 */
   definition?: FlowDefinitionVO;
   /** 节点列表（每个节点带 active 标记） */
@@ -1522,7 +1622,6 @@ export interface FlowDiagramVO {
  * 继承 FlowNodeVO 的所有字段，额外增加 active 标记用于前端高亮。
  */
 export interface DiagramNodeVO {
-  serialVersionUID?: number;
   /** 是否为当前激活节点（前端高亮） */
   isActive?: boolean;
   /** 节点状态（RUNNING / COMPLETED / PENDING / SKIPPED） */
@@ -1535,7 +1634,6 @@ export interface DiagramNodeVO {
  * 用于流程回放功能，记录每一步的执行状态、处理人、耗时等信息。
  */
 export interface FlowReplayStepVO {
-  serialVersionUID?: number;
   /** 步骤序号 */
   stepIndex?: number;
   /** 步骤类型：HIS_TASK / AUDIT_LOG / CURRENT_TASK / START / END */
@@ -1568,7 +1666,6 @@ export interface FlowReplayStepVO {
  * 用于 Controller 层返回流程实例数据。
  */
 export interface FlowInstanceVO {
-  serialVersionUID?: number;
   /** 主键 ID */
   id?: string;
   /** 租户标识 */
@@ -1685,7 +1782,6 @@ export interface MigrationDetail {
  * FlowAutoTrigger 视图对象。
  */
 export interface FlowAutoTriggerVO {
-  serialVersionUID?: number;
   id?: string;
   sourceFlowCode?: string;
   targetFlowCode?: string;
@@ -1700,62 +1796,12 @@ export interface FlowAutoTriggerVO {
 }
 
 /**
- * 流程效率统计视图对象
- *
- * 用于展示审批流程的整体效率指标，包括任务总数、平均耗时、代理率及逾期率。
- */
-export interface FlowEfficiencyStatsVO {
-  serialVersionUID?: number;
-  /** 任务总数 */
-  totalCount?: number;
-  /** 平均耗时（毫秒） */
-  avgDurationMs?: number;
-  /** 代理率（0~1） */
-  proxyRate?: number;
-  /** 逾期率（0~1） */
-  overdueRate?: number;
-}
-
-/**
- * 办理人效率统计视图对象
- *
- * 用于展示指定办理人的审批效率数据，包括完成数量、平均耗时及累计耗时。
- */
-export interface FlowApproverEfficiencyVO {
-  serialVersionUID?: number;
-  /** 办理人用户 ID */
-  userId?: string;
-  /** 办理人姓名 */
-  userName?: string;
-  /** 已完成审批数量 */
-  completedCount?: number;
-  /** 平均审批耗时（毫秒） */
-  avgDurationMs?: number;
-  /** 累计审批耗时（毫秒） */
-  totalDurationMs?: number;
-}
-
-/**
- * 流程趋势数据视图对象
- *
- * 用于按时间维度展示审批流程的数量与耗时变化趋势，适用于折线图等可视化场景。
- */
-export interface FlowTrendVO {
-  serialVersionUID?: number;
-  /** 时间标签（如 "2024-01"、"2024-W03"） */
-  timeLabel?: string;
-  /** 该时间段内的任务数量 */
-  count?: number;
-  /** 该时间段内的平均耗时（毫秒） */
-  avgDurationMs?: number;
-}
-
-/**
  * 流程模拟结果
  *
  * 包含模拟执行路径和分析结果。
  */
 export interface SimulationResult {
+  reachedEnd?: boolean;
   serialVersionUID?: number;
   /** 模拟步骤序列 */
   steps?: SimulationStep[];
@@ -1796,7 +1842,6 @@ export interface SimulationStep {
  * 用于返回批量催办操作的结果统计和详细分发信息。
  */
 export interface FlowBatchUrgeResultVO {
-  serialVersionUID?: number;
   /** 催办总数 */
   totalCount?: number;
   /** 催办成功数量 */
@@ -1813,7 +1858,6 @@ export interface FlowBatchUrgeResultVO {
  * 用于 Controller 层返回待办/已办任务数据，对应实体 FlowRunTask。
  */
 export interface FlowRunTaskVO {
-  serialVersionUID?: number;
   /** 主键 ID */
   id?: string;
   /** 流程实例 ID */

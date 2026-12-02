@@ -10,14 +10,17 @@
 
 export * from './Accordion';
 export * from './AlertDialog';
+export * from './AspectRatio';
 export * from './Avatar';
 export * from './Checkbox';
 export * from './Collapsible';
 export * from './ContextMenu';
 export * from './Dialog';
 export * from './DropdownMenu';
+export * from './Editable';
 export * from './HoverCard';
 export * from './Label';
+export * from './Menubar';
 export * from './Menu';
 export * from './NumberField';
 export * from './Pagination';
@@ -34,6 +37,7 @@ export * from './Switch';
 export * from './Tabs';
 export * from './Toggle';
 export * from './ToggleGroup';
+export * from './Toolbar';
 export * from './Tooltip';
 export * from './Tree';
 export { ErrorBoundary } from './ErrorBoundary';

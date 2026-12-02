@@ -15,7 +15,7 @@
  */
 import { createLogger } from '@ydsz-core/shared/utils';
 
-import { buildWsUrl, calculateBackoffDelay } from './websocket-state';
+import { buildWsUrl, calculateBackoffDelay, createHeartbeatManager } from './websocket-state';
 import type { UseWebSocketOptions, WebSocketState } from './websocket-state';
 
 /** 模块级日志器 */
@@ -79,73 +79,36 @@ export function createWebSocketConnection<T = unknown>(
   /** 重连定时器 */
   let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
 
-  /** 心跳定时器 */
-  let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
-
-  /** 上次收到 pong 的时间戳 */
-  let lastPongTime = 0;
-
   /** 是否页面可见 */
   let isPageVisible = typeof document === 'undefined' ? true : !document.hidden;
 
   /** 是否手动断开（手动断开不触发重连） */
   let manualClosed = false;
 
+  /** 心跳管理器（Ping/Pong 检测与僵死连接强制断开） */
+  const heartbeat = createHeartbeatManager(
+    heartbeatInterval,
+    () => ws,
+    () => {
+      // 强制关闭触发 onclose -> 重连逻辑
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.close(4001, 'pong-timeout');
+      }
+    },
+  );
+
   /** connect() 等待连接成功的 resolver 队列 */
   const connectResolvers: Array<{ resolve: () => void; reject: (err: unknown) => void }> = [];
-
-  /**
-   * 发送心跳
-   */
-  function sendPing(): void {
-    if (ws?.readyState === WebSocket.OPEN) {
-      ws.send(JSON.stringify({ type: 'ping', timestamp: Date.now() }));
-    }
-  }
-
-  /**
-   * 启动心跳检测（含 pong 超时自动断开）
-   */
-  function startHeartbeat(): void {
-    if (heartbeatInterval <= 0) return;
-    stopHeartbeat();
-    lastPongTime = Date.now();
-    heartbeatTimer = setInterval(() => {
-      // pong 超时检测：超过 2 倍心跳间隔仍未收到 pong，判定为连接僵死
-      if (lastPongTime > 0 && Date.now() - lastPongTime > heartbeatInterval * 2) {
-        logger.warn('[WebSocket] Pong timeout, forcing reconnect');
-        // 强制关闭触发 onclose -> 重连逻辑
-        if (ws && ws.readyState === WebSocket.OPEN) {
-          ws.close(4001, 'pong-timeout');
-        }
-        return;
-      }
-      sendPing();
-    }, heartbeatInterval);
-  }
-
-  /**
-   * 停止心跳检测
-   */
-  function stopHeartbeat(): void {
-    if (heartbeatTimer) {
-      clearInterval(heartbeatTimer);
-      heartbeatTimer = null;
-    }
-  }
 
   /**
    * 解析收到的消息并按 type 分发
    */
   function dispatchMessage(rawData: string): void {
+    // 心跳回复：更新最后 pong 时间后直接消费
+    if (heartbeat.consume(rawData)) return;
+
     try {
       const parsed = JSON.parse(rawData) as { type?: string };
-
-      // 心跳回复：更新最后 pong 时间
-      if (parsed.type === 'pong') {
-        lastPongTime = Date.now();
-        return;
-      }
 
       // 按 type 分发
       const eventType = parsed.type;
@@ -187,12 +150,80 @@ export function createWebSocketConnection<T = unknown>(
   }
 
   /**
+   * socket 是否处于连接中或已连接状态
+   */
+  function isSocketActive(): boolean {
+    return (
+      ws !== null && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)
+    );
+  }
+
+  /**
+   * 创建并装配 WebSocket 实例（事件处理器在 connect / connectInternal 之间共享）
+   */
+  function openSocket(): WebSocket {
+    const wsUrl = buildWsUrl(url, token);
+    const socket = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
+
+    socket.onopen = () => {
+      logger.info('[WebSocket] Connected: {}', url);
+      syncStatus('OPEN');
+      reconnectAttempts = 0;
+      connectCount.value++;
+      heartbeat.start();
+      resolveConnectPromises();
+      onOpen?.();
+    };
+
+    socket.onmessage = (event: MessageEvent) => {
+      dispatchMessage(event.data);
+    };
+
+    socket.onerror = (event: Event) => {
+      logger.warn('[WebSocket] Error');
+      // 错误不直接改状态，等 onclose 处理
+      onError?.(event);
+    };
+
+    socket.onclose = (event: CloseEvent) => {
+      logger.info('[WebSocket] Closed: code={}, reason={}', event.code, event.reason);
+      const wasOpen = status.value === 'OPEN';
+      syncStatus('CLOSED');
+      heartbeat.stop();
+      onClose?.(event);
+
+      // 如果从 OPEN 状态断开且非手动关闭，reject 等待中的 promise
+      if (wasOpen && !manualClosed) {
+        rejectConnectPromises(new Error(`WebSocket closed unexpectedly (code=${event.code})`));
+      }
+
+      // 手动断开不重连
+      if (manualClosed) return;
+
+      // 超出最大重连次数则放弃
+      if (reconnectAttempts >= maxReconnectAttempts) {
+        logger.warn(
+          '[WebSocket] Max reconnect attempts ({}) reached, giving up',
+          maxReconnectAttempts,
+        );
+        rejectConnectPromises(new Error('Max reconnect attempts exceeded'));
+        onReconnectFailed?.();
+        return;
+      }
+
+      scheduleReconnect();
+    };
+
+    return socket;
+  }
+
+  /**
    * 建立连接
    */
   function connect(): Promise<void> {
     return new Promise<void>((resolve, reject) => {
       // 防止重复连接：如果已连接或正在连接，直接 resolve
-      if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) {
+      if (isSocketActive()) {
         resolve();
         return;
       }
@@ -203,59 +234,8 @@ export function createWebSocketConnection<T = unknown>(
       manualClosed = false;
       syncStatus('CONNECTING');
 
-      const wsUrl = buildWsUrl(url, token);
-
       try {
-        ws = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
-
-        ws.onopen = () => {
-          logger.info('[WebSocket] Connected: {}', url);
-          syncStatus('OPEN');
-          reconnectAttempts = 0;
-          connectCount.value++;
-          startHeartbeat();
-          resolveConnectPromises();
-          onOpen?.();
-        };
-
-        ws.onmessage = (event: MessageEvent) => {
-          dispatchMessage(event.data);
-        };
-
-        ws.onerror = (event: Event) => {
-          logger.warn('[WebSocket] Error');
-          // 错误不直接改状态，等 onclose 处理
-          onError?.(event);
-        };
-
-        ws.onclose = (event: CloseEvent) => {
-          logger.info('[WebSocket] Closed: code={}, reason={}', event.code, event.reason);
-          const wasOpen = status.value === 'OPEN';
-          syncStatus('CLOSED');
-          stopHeartbeat();
-          onClose?.(event);
-
-          // 如果从 OPEN 状态断开且非手动关闭，reject 等待中的 promise
-          if (wasOpen && !manualClosed) {
-            rejectConnectPromises(new Error(`WebSocket closed unexpectedly (code=${event.code})`));
-          }
-
-          // 手动断开不重连
-          if (manualClosed) return;
-
-          // 超出最大重连次数则放弃
-          if (reconnectAttempts >= maxReconnectAttempts) {
-            logger.warn(
-              '[WebSocket] Max reconnect attempts ({}) reached, giving up',
-              maxReconnectAttempts,
-            );
-            rejectConnectPromises(new Error('Max reconnect attempts exceeded'));
-            onReconnectFailed?.();
-            return;
-          }
-
-          scheduleReconnect();
-        };
+        ws = openSocket();
       } catch (error) {
         logger.error('[WebSocket] Failed to create connection: {}', error);
         syncStatus('CLOSED');
@@ -281,7 +261,11 @@ export function createWebSocketConnection<T = unknown>(
     syncStatus('RECONNECTING');
     reconnectAttempts++;
 
-    const baseDelay = calculateBackoffDelay(reconnectBaseDelay, reconnectMaxDelay, reconnectAttempts - 1);
+    const baseDelay = calculateBackoffDelay(
+      reconnectBaseDelay,
+      reconnectMaxDelay,
+      reconnectAttempts - 1,
+    );
     const actualDelay = isPageVisible ? baseDelay : Math.max(baseDelay, reconnectDelayBackground);
 
     // 触发重连尝试事件
@@ -303,62 +287,13 @@ export function createWebSocketConnection<T = unknown>(
    * 内部连接逻辑（供重连调度器使用，不返回 Promise）
    */
   function connectInternal(): void {
-    if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) {
-      return;
-    }
+    if (isSocketActive()) return;
 
     manualClosed = false;
     syncStatus('CONNECTING');
 
-    const wsUrl = buildWsUrl(url, token);
-
     try {
-      ws = protocols ? new WebSocket(wsUrl, protocols) : new WebSocket(wsUrl);
-
-      ws.onopen = () => {
-        logger.info('[WebSocket] Connected: {}', url);
-        syncStatus('OPEN');
-        reconnectAttempts = 0;
-        connectCount.value++;
-        startHeartbeat();
-        resolveConnectPromises();
-        onOpen?.();
-      };
-
-      ws.onmessage = (event: MessageEvent) => {
-        dispatchMessage(event.data);
-      };
-
-      ws.onerror = (event: Event) => {
-        logger.warn('[WebSocket] Error');
-        onError?.(event);
-      };
-
-      ws.onclose = (event: CloseEvent) => {
-        logger.info('[WebSocket] Closed: code={}, reason={}', event.code, event.reason);
-        const wasOpen = status.value === 'OPEN';
-        syncStatus('CLOSED');
-        stopHeartbeat();
-        onClose?.(event);
-
-        if (wasOpen && !manualClosed) {
-          rejectConnectPromises(new Error(`WebSocket closed unexpectedly (code=${event.code})`));
-        }
-
-        if (manualClosed) return;
-
-        if (reconnectAttempts >= maxReconnectAttempts) {
-          logger.warn(
-            '[WebSocket] Max reconnect attempts ({}) reached, giving up',
-            maxReconnectAttempts,
-          );
-          rejectConnectPromises(new Error('Max reconnect attempts exceeded'));
-          onReconnectFailed?.();
-          return;
-        }
-
-        scheduleReconnect();
-      };
+      ws = openSocket();
     } catch (error) {
       logger.error('[WebSocket] Failed to create connection: {}', error);
       syncStatus('CLOSED');
@@ -377,7 +312,7 @@ export function createWebSocketConnection<T = unknown>(
       reconnectTimer = null;
     }
 
-    stopHeartbeat();
+    heartbeat.stop();
 
     if (ws) {
       // 清除所有处理器，防止 onclose 时触发回调导致重连
@@ -410,7 +345,7 @@ export function createWebSocketConnection<T = unknown>(
     const prevManualClosed = manualClosed;
     manualClosed = false;
 
-    stopHeartbeat();
+    heartbeat.stop();
 
     if (ws) {
       ws.onopen = null;

@@ -84,6 +84,81 @@ export interface ShutdownContext {
 }
 
 /**
+ * 阶段一：执行并清空订阅类清理函数（路由同步 / 可见性 / 预加载指标）。
+ */
+function releaseSubscriptionCleanups(ctx: ShutdownContext): void {
+  ctx.getRouterSyncCleanup?.();
+  ctx.setRouterSyncCleanup(null);
+  ctx.getVisibilityCleanup?.();
+  ctx.setVisibilityCleanup(null);
+  ctx.getMetricsCleanup?.();
+  ctx.setMetricsCleanup(null);
+}
+
+/**
+ * 阶段二：中止未完成的切换异步链路。
+ */
+function abortPendingSwitch(ctx: ShutdownContext): void {
+  // v4.2.1 P0-N2: 中止未完成的切换异步链路
+  ctx.getAbortController?.()?.abort();
+  ctx.setAbortController(null);
+}
+
+/**
+ * 阶段三：卸载全部处于 MOUNTED 状态的子应用实例。
+ */
+async function unloadMountedInstances(): Promise<void> {
+  for (const instance of getAllInstances()) {
+    if (instance.status === 'MOUNTED') {
+      await deactivateApp(instance);
+    }
+  }
+}
+
+/**
+ * 阶段四：重置闭包级状态（P0-A2）。
+ */
+function resetClosureState(ctx: ShutdownContext): void {
+  ctx.resetActiveAppName();
+  ctx.resetSwitchToken();
+  ctx.globalStateAPI.reset();
+  ctx.lifecycleHooks.clear();
+  ctx.resetApps();
+  ctx.resetStarted();
+}
+
+/**
+ * 阶段五：向 ManagerRegistry 注册全部管理器并统一释放（P0-A1 / v4.1）。
+ */
+async function releaseAllManagers(registry: ManagerRegistry): Promise<void> {
+  registry.register(createSchedulerManager());
+  registry.register(createVersionManager());
+  registry.register(createPreloadManager());
+  registry.register(createCanaryManager());
+  registry.register(createRoutePredictorManager());
+  registry.register(createMessageBrokerManager());
+  registry.register(createGlobalStateSyncManager());
+  registry.register(createPerformanceManager());
+  registry.register(createSpeculationRulesManager());
+  registry.register(createErrorBoundaryManager());
+  registry.register(createDevToolsManager());
+  registry.register(createHealthCheckerManager());
+
+  await registry.disposeAll();
+}
+
+/**
+ * 阶段六：清理 loader 模块级缓存并恢复全新调度器上下文（P0-N1）。
+ */
+function restoreFreshRuntimeContext(): void {
+  // 清理 loader 模块级缓存（非单例管理器，独立清理）
+  clearManifestCache();
+
+  // v4.2.1 P0-N1: 恢复全新调度器上下文（释放本内核持有的实例集）
+  bindSchedulerContext(createSchedulerContext());
+}
+
+/**
  * 创建内核 _stop() 方法体。
  *
  * 清理所有注册，用于 HMR / 测试环境重启。
@@ -93,52 +168,12 @@ export interface ShutdownContext {
  */
 export function createStopFunction(ctx: ShutdownContext) {
   return async function _stop(): Promise<void> {
-    ctx.getRouterSyncCleanup?.();
-    ctx.setRouterSyncCleanup(null);
-    ctx.getVisibilityCleanup?.();
-    ctx.setVisibilityCleanup(null);
-    ctx.getMetricsCleanup?.();
-    ctx.setMetricsCleanup(null);
-
-    // v4.2.1 P0-N2: 中止未完成的切换异步链路
-    ctx.getAbortController?.()?.abort();
-    ctx.setAbortController(null);
-
-    for (const instance of getAllInstances()) {
-      if (instance.status === 'MOUNTED') {
-        await deactivateApp(instance);
-      }
-    }
-
-    // === P0-A2: 重置闭包级状态 ===
-    ctx.resetActiveAppName();
-    ctx.resetSwitchToken();
-    ctx.globalStateAPI.reset();
-    ctx.lifecycleHooks.clear();
-    ctx.resetApps();
-    ctx.resetStarted();
-
-    // === P0-A1 (v4.1): 注册全部管理器到 ManagerRegistry 后统一释放 ===
-    ctx.registry.register(createSchedulerManager());
-    ctx.registry.register(createVersionManager());
-    ctx.registry.register(createPreloadManager());
-    ctx.registry.register(createCanaryManager());
-    ctx.registry.register(createRoutePredictorManager());
-    ctx.registry.register(createMessageBrokerManager());
-    ctx.registry.register(createGlobalStateSyncManager());
-    ctx.registry.register(createPerformanceManager());
-    ctx.registry.register(createSpeculationRulesManager());
-    ctx.registry.register(createErrorBoundaryManager());
-    ctx.registry.register(createDevToolsManager());
-    ctx.registry.register(createHealthCheckerManager());
-
-    await ctx.registry.disposeAll();
-
-    // 清理 loader 模块级缓存（非单例管理器，独立清理）
-    clearManifestCache();
-
-    // v4.2.1 P0-N1: 恢复全新调度器上下文（释放本内核持有的实例集）
-    bindSchedulerContext(createSchedulerContext());
+    releaseSubscriptionCleanups(ctx);
+    abortPendingSwitch(ctx);
+    await unloadMountedInstances();
+    resetClosureState(ctx);
+    await releaseAllManagers(ctx.registry);
+    restoreFreshRuntimeContext();
 
     logger.info('Stopped');
   };

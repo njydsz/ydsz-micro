@@ -40,7 +40,9 @@ export const ARIA_ROLE_CONTRACTS: Record<string, AriaContract> = {
     requiredAttrs: ['aria-label'],
     category: 'structure',
   },
-  YdCollapsible: {
+  // P0-3：原 key 'YdCollapsible' / 'YdTreeVirtualizer' / 'YdListbox' / 'YdModal' /
+  // 'YdToggler' 在 component-names 名册中无对应组件（幽灵契约），已清理或改名。
+  YdCollapse: {
     role: 'region',
     requiredAttrs: ['aria-labelledby'],
     category: 'structure',
@@ -102,10 +104,6 @@ export const ARIA_ROLE_CONTRACTS: Record<string, AriaContract> = {
     keyboardInteractions: ['ArrowUp', 'ArrowDown', 'Home', 'End'],
     category: 'widget',
   },
-  YdTreeVirtualizer: {
-    role: 'tree',
-    category: 'structure',
-  },
   YdTabsPro: {
     role: 'tablist',
     requiredAttrs: ['aria-orientation'],
@@ -127,6 +125,47 @@ export const ARIA_ROLE_CONTRACTS: Record<string, AriaContract> = {
       'PageUp',
       'PageDown',
     ],
+    category: 'widget',
+  },
+  // P0-3 补录：三个 picker 此前未注册契约。以下为按面板语义给出的初版契约
+  // （date/range 面板为日历网格 grid，time 面板为时间列表 listbox），
+  // P0-3b 将用 axe 实测 + 键盘序列逐条校准后再固化。
+  YdDatePicker: {
+    role: 'grid',
+    requiredAttrs: ['aria-label'],
+    keyboardInteractions: [
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Home',
+      'End',
+      'PageUp',
+      'PageDown',
+      'Escape',
+    ],
+    category: 'widget',
+  },
+  YdRangePicker: {
+    role: 'grid',
+    requiredAttrs: ['aria-label'],
+    keyboardInteractions: [
+      'ArrowLeft',
+      'ArrowRight',
+      'ArrowUp',
+      'ArrowDown',
+      'Home',
+      'End',
+      'PageUp',
+      'PageDown',
+      'Escape',
+    ],
+    category: 'widget',
+  },
+  YdTimePicker: {
+    role: 'listbox',
+    requiredAttrs: ['aria-label'],
+    keyboardInteractions: ['ArrowUp', 'ArrowDown', 'Enter', 'Escape'],
     category: 'widget',
   },
   YdCascader: {
@@ -179,23 +218,11 @@ export const ARIA_ROLE_CONTRACTS: Record<string, AriaContract> = {
     keyboardInteractions: ['ArrowUp', 'ArrowDown', 'Home', 'End'],
     category: 'widget',
   },
-  YdListbox: {
-    role: 'listbox',
-    requiredAttrs: ['aria-multiselectable'],
-    keyboardInteractions: ['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', 'Space'],
-    category: 'widget',
-  },
   YdMenu: {
     role: 'menu',
     requiredAttrs: ['aria-orientation'],
     keyboardInteractions: ['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', 'Space', 'Escape'],
     category: 'widget',
-  },
-  YdModal: {
-    role: 'dialog',
-    requiredAttrs: ['aria-modal', 'aria-labelledby'],
-    keyboardInteractions: ['Escape'],
-    category: 'window',
   },
   YdNotification: { role: 'alert', requiredAttrs: ['aria-label'], category: 'liveRegion' },
   YdPagination: { role: 'navigation', category: 'landmark' },
@@ -261,12 +288,6 @@ export const ARIA_ROLE_CONTRACTS: Record<string, AriaContract> = {
   },
   YdTimeline: { role: 'list', category: 'structure' },
   YdToast: { role: 'status', requiredAttrs: ['aria-label'], category: 'liveRegion' },
-  YdToggler: {
-    role: 'switch',
-    requiredAttrs: ['aria-checked'],
-    keyboardInteractions: ['Space'],
-    category: 'widget',
-  },
   YdTooltip: { role: 'tooltip', keyboardInteractions: ['Escape'], category: 'widget' },
   YdTransfer: {
     role: 'listbox',

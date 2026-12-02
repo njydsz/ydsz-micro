@@ -17,6 +17,7 @@ import { registerLoadingDirective } from '@ydsz/common-ui/es/loading';
 import { registerSafeHtmlDirective } from '@ydsz/common-ui/es/safe-html';
 import { registerWatermarkDirective } from '@ydsz/common-ui/es/watermark';
 import { preferences } from '@ydsz/preferences';
+import { setupSharedAuth } from '@ydsz/shared-auth';
 import { initStores } from '@ydsz/stores';
 import '@ydsz/styles';
 
@@ -47,6 +48,11 @@ export async function setupApp(namespace: string) {
 
   await setupI18n(app);
   await initStores(app, { namespace });
+
+  // v4.5：主壳也会调用 @ydsz/shared-auth 的用户/菜单接口（createSharedAuthStore
+  // 的 fetchUserInfo），必须与子应用一致先完成共享请求客户端装配，否则守卫首次
+  // 拉取用户信息会抛 “requestClient not initialized”。
+  await setupSharedAuth('main');
 
   // 在 Pinia 初始化之后才创建路由守卫
   initRouterGuard();

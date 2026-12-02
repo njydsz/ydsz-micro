@@ -1,5 +1,10 @@
 <!--
- * 错误码管理列表页组件
+ * 错误码字典（只读）
+ *
+ * <p>数据来源：{@code GET /message/error-codes}（listAllErrorCodes），
+ * 返回全局错误码注册表条目（code / messageKey / httpStatus / module）。
+ * 后端已不再提供错误码的增删改查端点（错误码由 ExceptionCode 枚举定义，
+ * 经 gen-error-codes 单向同步至前端），因此本页面为只读字典。
  *
  * @path apps/message-web/src/views/error-code/index.vue
  * @author ydsz-team
@@ -7,195 +12,144 @@
 -->
 <script lang="ts" setup>
 /**
- * 错误码管理（列表页）
- * <p>消费 MessageErrorCodesController（src/api/messageErrorCodes.ts）：
- * page() 分页查询错误码配置，行操作「编辑」打开 error-code-form.vue、「删除」调 removeApi({id})、
- * 「启用/禁用」调 toggleStatus({id})。
+ * 错误码字典（只读）
+ * <p>按关键词 / 模块过滤，展示后端错误码注册表的当前快照。
  *
  * @author ydsz-team
  * @since 1.0.0
  */
-import type { VxeTableGridOptions } from '@ydsz/plugins/vxe-table';
-
-import { Page, useYdModal } from '@ydsz/common-ui';
-
-import { h } from 'vue';
-
-import { YdBadge, YdButton } from '@ydsz-core/ydsz-ui';
+import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
-import { showToast } from '@ydsz/notification';
-import { YdConfirm } from '@ydsz-core/popup-ui';
-
-import { useYDSZVxeGrid } from '#/adapter/vxe-table';
+import { Page } from '@ydsz/common-ui';
 import {
-  type ErrorCodeQueryDTO,
-  type MsgErrorCodeVO,
-  page,
-  removeApi,
-  toggleStatus,
-} from '#/api/messageErrorCodes';
+  YdBadge,
+  YdCard,
+  YdEmptyState,
+  YdInput,
+  YdSelect,
+  YdSelectItem,
+  YdTable,
+  YdTableColumn,
+} from '@ydsz-core/ydsz-ui';
 
-import ErrorCodeForm from './error-code-form.vue';
-
-defineOptions({ name: 'ErrorCodeManagement' });
+import { listAllErrorCodes } from '#/api/messageErrorCodes';
+import type { ErrorCodeVO } from '#/api/models';
 
 const { t } = useI18n();
 
-const gridOptions: VxeTableGridOptions<MsgErrorCodeVO> = {
-  columns: [
-    { type: 'seq', width: 50, title: t('common.seq') },
-    { field: 'errorCode', title: t('errorCode.columns.errorCode'), width: 180 },
-    { field: 'errorMessage', title: t('errorCode.columns.errorMessage'), width: 240 },
-    { field: 'channelType', title: t('errorCode.columns.channelType'), width: 110 },
-    { field: 'retryPolicy', title: t('errorCode.columns.retryPolicy'), width: 150 },
-    { field: 'notifyPolicy', title: t('errorCode.columns.notifyPolicy'), width: 150 },
-    { field: 'maxRetryCount', title: t('errorCode.columns.maxRetryCount'), width: 100 },
-    {
-      field: 'status',
-      title: t('common.status'),
-      width: 90,
-      slots: {
-        default: ({ row }) =>
-          h(
-            YdBadge,
-            { variant: row.status === 'DISABLED' ? 'secondary' : 'default' },
-            () => row.status ?? '-',
-          ),
-      },
-    },
-    { field: 'createdAt', title: t('common.createTime'), width: 170 },
-    {
-      field: 'action',
-      title: t('common.actions'),
-      width: 200,
-      fixed: 'right',
-      slots: {
-        default: ({ row }) =>
-          h('div', { class: 'flex gap-1' }, [
-            h(
-              YdButton,
-              {
-                size: 'sm',
-                variant: 'link',
-                onClick: () => handleToggleStatus(row),
-              },
-              () =>
-                row.status === 'DISABLED'
-                  ? t('errorCode.actions.enable')
-                  : t('errorCode.actions.disable'),
-            ),
-            h(YdButton, { size: 'sm', variant: 'link', onClick: () => handleEdit(row) }, () =>
-              t('common.edit'),
-            ),
-            h(YdButton, { size: 'sm', variant: 'link', onClick: () => handleDelete(row) }, () =>
-              t('common.delete'),
-            ),
-          ]),
-      },
-    },
-  ],
-  height: 'auto',
-  pagerConfig: { pageSize: 20, pageSizes: [10, 20, 50, 100] },
-  proxyConfig: {
-    ajax: {
-      query: async (_page, formValues) => {
-        const query: ErrorCodeQueryDTO = {
-          errorCode: formValues.errorCode || undefined,
-          channelType: formValues.channelType || undefined,
-          status: formValues.status || undefined,
-          retryPolicy: formValues.retryPolicy || undefined,
-          notifyPolicy: formValues.notifyPolicy || undefined,
-        };
-        const res = await page(query);
-        return { items: res.data ?? [], total: res.total ?? 0 };
-      },
-    },
-  },
-  toolbarConfig: { custom: true, refresh: { code: 'query' }, search: true, zoom: true },
-  formConfig: {
-    enabled: true,
-    items: [
-      {
-        field: 'errorCode',
-        title: t('errorCode.columns.errorCode'),
-        itemRender: {
-          name: 'YdInput',
-          props: { placeholder: t('errorCode.columns.errorCode') },
-        },
-      },
-      {
-        field: 'channelType',
-        title: t('errorCode.columns.channelType'),
-        itemRender: {
-          name: 'YdInput',
-          props: { placeholder: t('errorCode.columns.channelType') },
-        },
-      },
-      {
-        field: 'status',
-        title: t('common.status'),
-        itemRender: {
-          name: 'YdInput',
-          props: { placeholder: t('common.status') },
-        },
-      },
-    ],
-  },
-};
+defineOptions({ name: 'ErrorCodeManagement' });
 
-const [Grid, gridApi] = useYDSZVxeGrid({ gridOptions });
+/** 全量错误码（一次性拉取，前端过滤） */
+const allRows = ref<ErrorCodeVO[]>([]);
 
-const [ErrorCodeFormModal, errorCodeFormApi] = useYdModal({ connectedComponent: ErrorCodeForm });
+/** 加载状态 */
+const loading = ref(false);
 
-function handleAdd() {
-  errorCodeFormApi.open();
-}
+/** 加载失败标记 */
+const loadFailed = ref(false);
 
-function handleEdit(row: MsgErrorCodeVO) {
-  errorCodeFormApi.setData({ record: row });
-  errorCodeFormApi.open();
-}
+/** 搜索关键词 */
+const keyword = ref('');
 
-async function handleToggleStatus(row: MsgErrorCodeVO) {
-  if (!row.id) return;
+/** 模块过滤 */
+const moduleFilter = ref('all');
+
+/** 模块选项（从数据中去重） */
+const moduleOptions = computed(() => {
+  const modules = new Set(allRows.value.map((row) => row.module).filter(Boolean));
+  return [
+    { label: t('errorCode.allModules'), value: 'all' },
+    ...Array.from(modules)
+      .sort()
+      .map((m) => ({ label: m, value: m })),
+  ];
+});
+
+/** 过滤后的行 */
+const filteredRows = computed(() => {
+  const kw = keyword.value.trim().toLowerCase();
+  return allRows.value.filter((row) => {
+    if (moduleFilter.value !== 'all' && row.module !== moduleFilter.value) return false;
+    if (!kw) return true;
+    return [row.code, row.messageKey, row.module, row.moduleDescription]
+      .filter(Boolean)
+      .some((field) => String(field).toLowerCase().includes(kw));
+  });
+});
+
+/** 拉取错误码字典 */
+async function load() {
+  loading.value = true;
+  loadFailed.value = false;
   try {
-    await toggleStatus({ id: row.id });
-    showToast.success(t('errorCode.toggleSuccess'));
-    gridApi.query();
+    allRows.value = (await listAllErrorCodes()) ?? [];
   } catch {
-    // 错误已由请求拦截器展示，无需重复处理
+    loadFailed.value = true;
+    allRows.value = [];
+  } finally {
+    loading.value = false;
   }
 }
 
-async function handleDelete(row: MsgErrorCodeVO) {
-  if (!row.id) return;
-  // 步骤1：确认弹窗（用户取消直接返回）
-  try {
-    await YdConfirm(t('errorCode.confirmDelete', { errorCode: row.errorCode }), {
-      title: t('common.crud.deleteConfirmTitle'),
-      type: 'warning',
-    });
-  } catch {
-    return; // 用户主动取消删除操作
-  }
-  // 步骤2：执行删除 API（失败提示由 errorMessageResponseInterceptor 统一处理）
-  try {
-    await removeApi({ id: row.id });
-    showToast.success(t('common.crud.deleteSuccess'));
-    gridApi.query();
-  } catch {
-    // 错误已由请求拦截器展示，无需重复处理
-  }
-}
+onMounted(load);
 </script>
+
 <template>
   <Page auto-content-height>
-    <Grid :table-title="t('errorCode.title')">
-      <template #toolbar-tools>
-        <YdButton @click="handleAdd">{{ t('common.create') }}</YdButton>
-      </template>
-    </Grid>
-    <ErrorCodeFormModal @success="gridApi.query()" />
+    <div class="space-y-4 p-5">
+      <!-- 过滤区 -->
+      <YdCard shadow="never">
+        <div class="flex flex-wrap items-center gap-5">
+          <YdInput
+            v-model="keyword"
+            :placeholder="t('errorCode.searchPlaceholder')"
+            class="w-[260px]"
+          />
+          <YdSelect
+            v-model="moduleFilter"
+            :placeholder="t('errorCode.selectModule')"
+            style="width: 180px"
+          >
+            <YdSelectItem
+              v-for="opt in moduleOptions"
+              :key="opt.value"
+              :label="opt.label"
+              :value="opt.value"
+            />
+          </YdSelect>
+          <div class="ml-auto text-sm text-gray-400">
+            {{ t('errorCode.countSummary', { filtered: filteredRows.length, total: allRows.length }) }}
+          </div>
+        </div>
+      </YdCard>
+
+      <!-- 字典表格 -->
+      <YdCard shadow="never">
+        <YdTable :data="filteredRows" stripe :loading="loading" style="width: 100%">
+          <YdTableColumn prop="code" :label="t('errorCode.colCode')" width="120">
+            <template #default="{ row }">
+              <span class="font-mono text-sm">{{ row.code }}</span>
+            </template>
+          </YdTableColumn>
+          <YdTableColumn prop="module" :label="t('errorCode.colModule')" width="140">
+            <template #default="{ row }">
+              <YdBadge variant="secondary">{{ row.module }}</YdBadge>
+            </template>
+          </YdTableColumn>
+          <YdTableColumn
+            prop="moduleDescription"
+            :label="t('errorCode.colModuleDescription')"
+            width="140"
+          />
+          <YdTableColumn prop="messageKey" :label="t('errorCode.colMessageKey')" min-width="260" />
+          <YdTableColumn prop="httpStatus" :label="t('errorCode.colHttpStatus')" width="100" />
+        </YdTable>
+        <YdEmptyState
+          v-if="!loading && filteredRows.length === 0"
+          :description="loadFailed ? t('errorCode.loadFailed') : t('errorCode.noMatch')"
+        />
+      </YdCard>
+    </div>
   </Page>
 </template>
