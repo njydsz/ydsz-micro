@@ -120,7 +120,14 @@
 | 打包体积预算（防回潮） | ✅ `check:bundle-budget`（基线比对 + 新增组件上限），已接入 CI |
 | Figma 同步链路导出 | ✅ figma-api-sync API 从 design-tokens 包入口导出 |
 | RTL 逻辑属性系统化 | 🔍 审计完成（`pnpm audit:rtl`）：74 个组件 / 182 处物理方向类待改造（diff-viewer 14 处居首）；分批改造待排期 |
-| docs-site 在线 playground | ⏳ 待排期 |
+| docs-site 在线 playground | ✅ ComponentPlayground 上线（组件枚举 + JSON Props + 插槽文本 + 实时预览），页面 `/ui-kit/playground` |
+
+### 9.2 本轮暴露的工程缺陷（跟进清单）
+
+1. ~~ydsz-ui dist 未编译 .vue~~ ✅ 已修复（2026-12-01）：根因是 mkdist 找不到 `vue-sfc-transformer`（peer ^0.1.1 未被链接）而静默回退 fallback，script 中 TS 全部原样输出。修复：catalog 固定 `vue-sfc-transformer ^0.1.4` 并在根 devDependencies 声明，重建后 script TS 已剥离。残留边界：**模板内 TS 表达式**（如 `:src="icon as string"`）由消费端 vite/plugin-vue 编译，Node 直连 dist 需使用带模板编译器的 Vue 构建。
+2. ~~@ydsz-core/shared dist 被 jiti 动态包装~~ ✅ 已修复（2026-12-01）：随依赖链修正（transformer 版本对齐）重建后产物为正常 ESM；docs-site 的源码 alias 保留作为开发态直连手段。
+3. ~~barrel 命名空间冲突~~ ✅ 已修复（2026-12-01）：`messages` 分别从 toast/notification 导出会互相覆盖；已改名为 `toastMessages` / `notificationMessages`（对外 barrel 语义收敛，本地常量不变）。
+4. **组件文件名仅大小写不同**：`scrollbar/YdScrollbar.vue` vs `scroll-area/YdScrollBar.vue` 已在 gen-component-docs 加冲突检测并改名前者为 `YdScrollShadow.vue`（对外导出名不变）。
 
 > 平移规范：源码取自 `raw.githubusercontent.com/unovue/reka-ui/v1.9.17/packages/radix-vue/src/<Family>/`；
 > `@/` 别名机械映射到 ydsz-vue 内部相对路径；每文件标注平移来源与 `@ts-nocheck`；
