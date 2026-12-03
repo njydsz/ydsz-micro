@@ -35,6 +35,7 @@ import {
   YdTableColumn,
 } from '@ydsz-core/ydsz-ui';
 import { computed, h, reactive, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useYDSZVxeGrid } from '#/adapter/vxe-table';
 import { formatJsonResult } from '#/utils/format';
 import { createLogger } from '@ydsz-core/shared/utils';
@@ -52,31 +53,35 @@ const logger = createLogger('literule-ab-policy');
 
 defineOptions({ name: 'ABPolicyManagement' });
 
+const { t } = useI18n();
+
 /** ==================== 策略列表 ==================== */
 const gridOptions: VxeTableGridOptions<RuleABPolicyVO> = {
   columns: [
-    { type: 'seq', width: 50, title: '序号' },
-    { field: 'ruleCode', title: '关联规则编码', width: 160 },
-    { field: 'description', title: '策略描述', minWidth: 180 },
+    { type: 'seq', width: 50, title: t('common.seq') },
+    { field: 'ruleCode', title: t('abPolicy.ruleCode'), width: 160 },
+    { field: 'description', title: t('abPolicy.description'), minWidth: 180 },
     {
       field: 'isAutoRollbackEnabled',
-      title: '自动回滚',
+      title: t('abPolicy.autoRollback'),
       width: 90,
       slots: {
         default: ({ row }) =>
-          h(YdBadge, { variant: row.isAutoRollbackEnabled ? 'success' : 'info' }, () =>
-            row.isAutoRollbackEnabled ? '启用' : '关闭',
+          h(
+            YdBadge,
+            { variant: row.isAutoRollbackEnabled ? 'success' : 'info' },
+            () => (row.isAutoRollbackEnabled ? t('common.enable') : t('abPolicy.off')),
           ),
       },
     },
-    { field: 'errorRateThreshold', title: '错误率阈值', width: 110 },
-    { field: 'minSampleSize', title: '最小样本量', width: 100 },
-    { field: 'checkWindowMinutes', title: '评估窗口(分钟)', width: 120 },
-    { field: 'notifyChannels', title: '通知渠道', width: 130 },
-    { field: 'lastEvaluatedAt', title: '最近评估时间', width: 170 },
+    { field: 'errorRateThreshold', title: t('abPolicy.errorRateThreshold'), width: 110 },
+    { field: 'minSampleSize', title: t('abPolicy.minSampleSize'), width: 100 },
+    { field: 'checkWindowMinutes', title: t('abPolicy.windowMinutes'), width: 120 },
+    { field: 'notifyChannels', title: t('abPolicy.notifyChannels'), width: 130 },
+    { field: 'lastEvaluatedAt', title: t('abPolicy.lastEvaluatedAt'), width: 170 },
     {
       field: 'action',
-      title: '操作',
+      title: t('common.actions'),
       width: 260,
       fixed: 'right',
       slots: {
@@ -85,22 +90,22 @@ const gridOptions: VxeTableGridOptions<RuleABPolicyVO> = {
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleEdit(row) },
-              () => '编辑',
+              () => t('common.edit'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleEvaluate(row) },
-              () => '评估',
+              () => t('abPolicy.evaluate'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleRollbackHistory(row) },
-              () => '回滚历史',
+              () => t('abPolicy.rollbackHistory'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleDelete(row) },
-              () => '删除',
+              () => t('common.delete'),
             ),
           ]),
       },
@@ -210,7 +215,9 @@ const [Modal, modalApi] = useYdModal({
   },
 });
 
-const modalTitle = computed(() => (isEdit.value ? '编辑 AB 策略' : '新增 AB 策略'));
+const modalTitle = computed(() =>
+  isEdit.value ? t('abPolicy.editTitle') : t('abPolicy.createTitle'),
+);
 
 function handleEdit(row: RuleABPolicyVO) {
   modalApi.setData({ record: row });
@@ -225,7 +232,11 @@ function handleCreate() {
 async function handleDelete(row: RuleABPolicyVO) {
   if (!row.id) return;
   try {
-    await YdConfirm(`确定删除 AB 策略「${row.ruleCode}」吗？`, '删除确认', { type: 'warning' });
+    await YdConfirm(
+      t('abPolicy.deleteConfirmText', { ruleCode: row.ruleCode }),
+      t('abPolicy.deleteConfirmTitle'),
+      { type: 'warning' },
+    );
     await deleteABPolicy({ id: row.id });
     showToast.success($t('operation.delete.success'));
     gridApi.query();
@@ -278,8 +289,14 @@ async function handleRollbackHistory(row: RuleABPolicyVO) {
 async function handleManualRollback(): Promise<void> {
   if (!currentABPolicyId.value) return;
   try {
-    await YdConfirm('确定手动回滚该策略到 A 版本吗？', { title: '手动回滚', type: 'warning' });
-    await manualRollbackABPolicy({ id: currentABPolicyId.value }, { reason: '手动回滚' });
+    await YdConfirm(t('abPolicy.manualRollbackConfirmText'), {
+      title: t('abPolicy.manualRollbackTitle'),
+      type: 'warning',
+    });
+    await manualRollbackABPolicy(
+      { id: currentABPolicyId.value },
+      { reason: t('abPolicy.manualRollbackReason') },
+    );
     showToast.success($t('operation.rollback.success'));
     rollbackHistoryLoading.value = true;
     try {
@@ -291,7 +308,7 @@ async function handleManualRollback(): Promise<void> {
       rollbackHistoryLoading.value = false;
     }
   } catch {
-    logger.debug('用户取消手动回滚');
+    logger.debug(t('abPolicy.log.cancelled'));
   }
 }
 </script>
@@ -299,9 +316,11 @@ async function handleManualRollback(): Promise<void> {
 <template>
   <Page auto-content-height>
     <div class="flex flex-col gap-3 p-5">
-      <Grid table-title="AB 策略列表">
+      <Grid :table-title="t('abPolicy.listTitle')">
         <template #toolbar-tools>
-          <YdButton type="primary" @click="handleCreate">新增策略</YdButton>
+          <YdButton type="primary" @click="handleCreate">
+            {{ t('abPolicy.createAction') }}
+          </YdButton>
         </template>
       </Grid>
     </div>
@@ -309,23 +328,23 @@ async function handleManualRollback(): Promise<void> {
     <!-- 创建/编辑弹窗 -->
     <Modal :title="modalTitle">
       <YdForm ref="formRef" :model="formData" label-width="110px" label-position="right">
-        <YdFormItem label="关联规则编码" required>
+        <YdFormItem :label="t('abPolicy.ruleCode')" required>
           <YdInput
             v-model="formData.ruleCode"
             :disabled="isEdit"
-            placeholder="请输入关联的规则编码"
+            :placeholder="t('abPolicy.ruleCodePlaceholder')"
           />
         </YdFormItem>
-        <YdFormItem label="启用自动回滚">
+        <YdFormItem :label="t('abPolicy.autoRollbackLabel')">
           <YdSwitch v-model="formData.isAutoRollbackEnabled" />
         </YdFormItem>
-        <YdFormItem label="回滚动作">
+        <YdFormItem :label="t('abPolicy.rollbackAction')">
           <YdSelect v-model="formData.rollbackAction">
-            <YdSelectItem label="自动回滚" value="ROLLBACK" />
-            <YdSelectItem label="仅通知" value="NOTIFY_ONLY" />
+            <YdSelectItem :label="t('abPolicy.autoRollback')" value="ROLLBACK" />
+            <YdSelectItem :label="t('abPolicy.notifyOnly')" value="NOTIFY_ONLY" />
           </YdSelect>
         </YdFormItem>
-        <YdFormItem label="错误率阈值(%)">
+        <YdFormItem :label="t('abPolicy.errorRateThresholdPercent')">
           <YdNumberFieldInput
             v-model="formData.errorRateThreshold"
             :min="0"
@@ -333,21 +352,24 @@ async function handleManualRollback(): Promise<void> {
             class="!w-full"
           />
         </YdFormItem>
-        <YdFormItem label="最小样本量">
+        <YdFormItem :label="t('abPolicy.minSampleSize')">
           <YdNumberFieldInput v-model="formData.minSampleSize" :min="1" class="!w-full" />
         </YdFormItem>
-        <YdFormItem label="评估窗口(分钟)">
+        <YdFormItem :label="t('abPolicy.windowMinutes')">
           <YdNumberFieldInput v-model="formData.checkWindowMinutes" :min="1" class="!w-full" />
         </YdFormItem>
-        <YdFormItem label="通知渠道">
-          <YdInput v-model="formData.notifyChannels" placeholder="如 sms,email,dingtalk" />
+        <YdFormItem :label="t('abPolicy.notifyChannels')">
+          <YdInput
+            v-model="formData.notifyChannels"
+            :placeholder="t('abPolicy.notifyChannelsPlaceholder')"
+          />
         </YdFormItem>
-        <YdFormItem label="描述">
+        <YdFormItem :label="t('common.description')">
           <YdInput
             v-model="formData.description"
             type="textarea"
             :rows="2"
-            placeholder="请输入策略描述"
+            :placeholder="t('abPolicy.descriptionPlaceholder')"
           />
         </YdFormItem>
       </YdForm>
@@ -356,7 +378,7 @@ async function handleManualRollback(): Promise<void> {
     <!-- 评估报表弹窗 -->
     <YdDialog
       v-model="evaluateVisible"
-      :title="`A/B 策略评估 - ${evaluateRuleCode}`"
+      :title="t('abPolicy.evaluateTitle', { ruleCode: evaluateRuleCode })"
       width="640px"
       top="8vh"
     >
@@ -371,36 +393,47 @@ async function handleManualRollback(): Promise<void> {
             <div class="mt-1 whitespace-pre-wrap text-sm">{{ formatJsonResult(value) }}</div>
           </div>
         </div>
-        <div v-else class="py-8 text-center text-sm text-gray-400">暂无评估数据</div>
+        <div v-else class="py-8 text-center text-sm text-gray-400">
+          {{ t('abPolicy.noEvaluateData') }}
+        </div>
       </div>
     </YdDialog>
 
     <!-- 回滚历史弹窗 -->
-    <YdDialog v-model="rollbackHistoryVisible" title="回滚历史" width="720px" top="8vh">
+    <YdDialog
+      v-model="rollbackHistoryVisible"
+      :title="t('abPolicy.rollbackHistoryTitle')"
+      width="720px"
+      top="8vh"
+    >
       <YdTable
         :data="rollbackHistoryList"
         border
         size="small"
         :loading="rollbackHistoryLoading"
-        empty-text="暂无回滚记录"
+        :empty-text="t('abPolicy.noRollbackRecords')"
       >
-        <YdTableColumn type="seq" label="序号" width="60" />
-        <YdTableColumn prop="triggerReason" label="触发原因" width="140" />
-        <YdTableColumn prop="errorRate" label="回滚时错误率" width="120" />
-        <YdTableColumn prop="sampleSize" label="样本量" width="90" />
-        <YdTableColumn prop="operator" label="操作人" width="100" />
-        <YdTableColumn prop="notifyStatus" label="通知状态" width="100">
+        <YdTableColumn type="seq" :label="t('common.seq')" width="60" />
+        <YdTableColumn prop="triggerReason" :label="t('abPolicy.triggerReason')" width="140" />
+        <YdTableColumn prop="errorRate" :label="t('abPolicy.rollbackErrorRate')" width="120" />
+        <YdTableColumn prop="sampleSize" :label="t('abPolicy.sampleSize')" width="90" />
+        <YdTableColumn prop="operator" :label="t('common.operator')" width="100" />
+        <YdTableColumn prop="notifyStatus" :label="t('abPolicy.notifyStatus')" width="100">
           <template #default="{ row }">
             <YdBadge :variant="row.notifyStatus === 'SUCCESS' ? 'success' : 'info'">
               {{ row.notifyStatus ?? '-' }}
             </YdBadge>
           </template>
         </YdTableColumn>
-        <YdTableColumn prop="createdAt" label="操作时间" width="170" />
+        <YdTableColumn prop="createdAt" :label="t('abPolicy.operationTime')" width="170" />
       </YdTable>
       <template #footer>
-        <YdButton @click="rollbackHistoryVisible = false">关闭</YdButton>
-        <YdButton type="warning" @click="handleManualRollback">手动回滚</YdButton>
+        <YdButton @click="rollbackHistoryVisible = false">
+          {{ t('common.cancel') }}
+        </YdButton>
+        <YdButton type="warning" @click="handleManualRollback">
+          {{ t('abPolicy.manualRollbackAction') }}
+        </YdButton>
       </template>
     </YdDialog>
   </Page>

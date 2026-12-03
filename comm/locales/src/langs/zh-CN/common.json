@@ -122,5 +122,12 @@
   "fallback": {
     "fallback.notFound": "页面不存在",
     "fallback.back": "返回上一页"
-  }
+  },
+  "enable": "启用",
+  "disable": "禁用",
+  "detail": "详情",
+  "description": "描述",
+  "type": "类型",
+  "createUser": "创建人",
+  "operator": "操作人"
 }

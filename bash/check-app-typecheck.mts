@@ -245,7 +245,8 @@ async function main(): Promise<number> {
 
   const total = results.reduce((s, r) => s + r.errors, 0);
   if (update) {
-    const baseline: Record<string, number> = {};
+    // 合并写入：--only 局部复跑只更新选定目标，保留其余既有基线键，避免丢键
+    const baseline: Record<string, number> = loadBaseline();
     for (const r of results) baseline[r.key] = r.errors;
     fs.mkdirSync(path.dirname(BASELINE_FILE), { recursive: true });
     fs.writeFileSync(BASELINE_FILE, `${JSON.stringify(baseline, null, 2)}\n`, 'utf8');

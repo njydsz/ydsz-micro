@@ -1,12 +1,12 @@
 {
   "budgets": {
-    "agent-web": 359,
     "message-web": 344,
-    "cronjob-web": 268,
-    "literule-web": 239,
+    "agent-web": 265,
     "nextwiki-web": 208,
     "userinfo-web": 179,
+    "cronjob-web": 168,
     "workflow-web": 161,
+    "literule-web": 92,
     "generator-web": 85,
     "comm/@core": 9,
     "main/src": 5

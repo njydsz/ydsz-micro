@@ -40,6 +40,8 @@ import {
 } from '@ydsz-core/ydsz-ui';
 import { YdConfirm } from '@ydsz-core/popup-ui';
 import { h, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+
 import { createLogger } from '@ydsz/utils';
 import { useYDSZVxeGrid } from '#/adapter/vxe-table';
 import {
@@ -53,6 +55,8 @@ import {
 import type { TeamRun } from '#/api/models';
 
 const logger = createLogger('agent-teamrun');
+
+const { t } = useI18n();
 
 defineOptions({ name: 'TeamRunManagement' });
 
@@ -115,13 +119,13 @@ function getStatusTagType(status: string): 'success' | 'danger' | 'warning' | 'i
 
 /** TeamRun 列表列定义 */
 const gridColumns: VxeTableGridOptions<TeamRun>['columns'] = [
-  { type: 'seq', width: 50, title: '序号' },
+  { type: 'seq', width: 50, title: t('common.seq') },
   { field: 'teamRunId', title: 'TeamRun ID', width: 200, showOverflow: true },
-  { field: 'title', title: '名称', width: 180, showOverflow: true },
-  { field: 'pattern', title: '协作模式', width: 120 },
+  { field: 'title', title: t('teamRun.title'), width: 180, showOverflow: true },
+  { field: 'pattern', title: t('teamRun.pattern'), width: 120 },
   {
     field: 'status',
-    title: '状态',
+    title: t('common.status'),
     width: 100,
     slots: {
       default: ({ row }) =>
@@ -137,16 +141,16 @@ const gridColumns: VxeTableGridOptions<TeamRun>['columns'] = [
   },
   {
     field: 'members',
-    title: '成员数',
+    title: t('teamRun.memberCount'),
     width: 80,
     formatter: ({ row }) => (row.members ? String(row.members.length) : '0'),
   },
-  { field: 'createdAt', title: '创建时间', width: 170 },
-  { field: 'startedAt', title: '启动时间', width: 170 },
-  { field: 'completedAt', title: '完成时间', width: 170 },
+  { field: 'createdAt', title: t('common.createTime'), width: 170 },
+  { field: 'startedAt', title: t('teamRun.startedAt'), width: 170 },
+  { field: 'completedAt', title: t('teamRun.completedAt'), width: 170 },
   {
     field: 'action',
-    title: '操作',
+    title: t('common.actions'),
     width: 320,
     fixed: 'right',
     slots: {
@@ -155,7 +159,7 @@ const gridColumns: VxeTableGridOptions<TeamRun>['columns'] = [
           h(
             YdButton,
             { size: 'sm', variant: 'link', onClick: () => handleViewDetail(row) },
-            () => '详情',
+            () => t('common.detail'),
           ),
           h(
             YdButton,
@@ -165,7 +169,7 @@ const gridColumns: VxeTableGridOptions<TeamRun>['columns'] = [
               className: 'text-green-600',
               onClick: () => handleAddMember(row),
             },
-            () => '加成员',
+            () => t('teamRun.addMember'),
           ),
           h(
             YdButton,
@@ -175,7 +179,7 @@ const gridColumns: VxeTableGridOptions<TeamRun>['columns'] = [
               className: 'text-yellow-600',
               onClick: () => handleStart(row),
             },
-            () => '启动',
+            () => t('teamRun.start'),
           ),
           h(
             YdButton,
@@ -185,7 +189,7 @@ const gridColumns: VxeTableGridOptions<TeamRun>['columns'] = [
               className: 'text-destructive',
               onClick: () => handleCancel(row),
             },
-            () => '取消',
+            () => t('common.cancel'),
           ),
         ]),
     },
@@ -210,8 +214,11 @@ const gridOptions: VxeTableGridOptions<TeamRun> = {
     items: [
       {
         field: 'title',
-        title: '名称',
-        itemRender: { name: 'YdInput', props: { placeholder: 'TeamRun名称' } },
+        title: t('teamRun.title'),
+        itemRender: {
+          name: 'YdInput',
+          props: { placeholder: t('teamRun.titlePlaceholder') },
+        },
       },
       {
         field: 'teamRunId',
@@ -246,7 +253,7 @@ async function submitCreate(): Promise<void> {
     createModalVisible.value = false;
     refreshList();
   } catch (error) {
-    logger.warn('创建 TeamRun 失败: {}', error);
+    logger.warn(t('teamRun.log.createFailed'), error);
   }
 }
 
@@ -256,7 +263,7 @@ async function handleViewDetail(row: TeamRun): Promise<void> {
     selectedTeamRun.value = await getTeamRun({ teamRunId: row.teamRunId ?? '' });
     teamRunDetailVisible.value = true;
   } catch (error) {
-    logger.warn('获取 TeamRun 详情失败: {}', error);
+    logger.warn(t('teamRun.log.fetchDetailFailed'), error);
   }
 }
 
@@ -287,16 +294,20 @@ async function submitAddMember(): Promise<void> {
     addMemberModalVisible.value = false;
     refreshList();
   } catch (error) {
-    logger.warn('添加成员失败: {}', error);
+    logger.warn(t('teamRun.log.addMemberFailed'), error);
   }
 }
 
 /** 启动 TeamRun */
 async function handleStart(row: TeamRun): Promise<void> {
   try {
-    await YdConfirm(`确定启动 TeamRun「${row.title ?? row.teamRunId ?? ''}」吗?`, '启动确认', {
-      type: 'warning',
-    });
+    await YdConfirm(
+      t('teamRun.startConfirmText', { name: row.title ?? row.teamRunId ?? '' }),
+      t('teamRun.startConfirmTitle'),
+      {
+        type: 'warning',
+      },
+    );
   } catch {
     return;
   }
@@ -304,16 +315,20 @@ async function handleStart(row: TeamRun): Promise<void> {
     await startTeamRun({ teamRunId: row.teamRunId ?? '' });
     refreshList();
   } catch (error) {
-    logger.warn('启动 TeamRun 失败: {}', error);
+    logger.warn(t('teamRun.log.startFailed'), error);
   }
 }
 
 /** 取消 TeamRun */
 async function handleCancel(row: TeamRun): Promise<void> {
   try {
-    await YdConfirm(`确定取消 TeamRun「${row.title ?? row.teamRunId ?? ''}」吗?`, '取消确认', {
-      type: 'warning',
-    });
+    await YdConfirm(
+      t('teamRun.cancelConfirmText', { name: row.title ?? row.teamRunId ?? '' }),
+      t('teamRun.cancelConfirmTitle'),
+      {
+        type: 'warning',
+      },
+    );
   } catch {
     return;
   }
@@ -321,7 +336,7 @@ async function handleCancel(row: TeamRun): Promise<void> {
     await cancelTeamRun({ teamRunId: row.teamRunId ?? '' });
     refreshList();
   } catch (error) {
-    logger.warn('取消 TeamRun 失败: {}', error);
+    logger.warn(t('teamRun.log.cancelFailed'), error);
   }
 }
 </script>
@@ -332,12 +347,15 @@ async function handleCancel(row: TeamRun): Promise<void> {
       <!-- 列表 -->
       <YdCard>
         <YdCardContent class="pt-6">
-          <Grid table-title="TeamRun 多Agent协作列表">
+          <Grid :table-title="t('teamRun.listTitle')">
             <template #toolbar-tools>
-              <YdButton @click="handleCreate">创建 TeamRun</YdButton>
+              <YdButton @click="handleCreate">{{ t('teamRun.create') }}</YdButton>
             </template>
           </Grid>
-          <YdEmptyState v-if="teamRuns.length === 0" description="暂无 TeamRun 任务" />
+          <YdEmptyState
+            v-if="teamRuns.length === 0"
+            :description="t('teamRun.emptyHint')"
+          />
         </YdCardContent>
       </YdCard>
     </div>
@@ -346,32 +364,37 @@ async function handleCancel(row: TeamRun): Promise<void> {
     <YdDialog v-model:open="createModalVisible">
       <YdDialogContent class="sm:max-w-[500px]">
         <YdDialogHeader>
-          <YdDialogTitle>创建 TeamRun</YdDialogTitle>
+          <YdDialogTitle>{{ t('teamRun.create') }}</YdDialogTitle>
         </YdDialogHeader>
         <YdForm :model="createForm" label-width="100px">
-          <YdFormItem label="名称" required>
-            <YdInput v-model="createForm.title" placeholder="请输入 TeamRun 名称" />
+          <YdFormItem :label="t('teamRun.title')" required>
+            <YdInput
+              v-model="createForm.title"
+              :placeholder="t('teamRun.titlePlaceholder')"
+            />
           </YdFormItem>
-          <YdFormItem label="描述">
+          <YdFormItem :label="t('common.description')">
             <YdInput
               v-model="createForm.description"
               type="textarea"
               :rows="3"
-              placeholder="请输入描述信息"
+              :placeholder="t('teamRun.descriptionPlaceholder')"
             />
           </YdFormItem>
-          <YdFormItem label="协作模式">
+          <YdFormItem :label="t('teamRun.pattern')">
             <YdSelect v-model="createForm.pattern" class="w-full">
-              <YdSelectItem label="顺序执行" value="SEQUENTIAL" />
-              <YdSelectItem label="并行执行" value="PARALLEL" />
-              <YdSelectItem label="层级执行" value="HIERARCHICAL" />
-              <YdSelectItem label="协商模式" value="NEGOTIATION" />
+              <YdSelectItem :label="t('teamRun.pattern.SEQUENTIAL')" value="SEQUENTIAL" />
+              <YdSelectItem :label="t('teamRun.pattern.PARALLEL')" value="PARALLEL" />
+              <YdSelectItem :label="t('teamRun.pattern.HIERARCHICAL')" value="HIERARCHICAL" />
+              <YdSelectItem :label="t('teamRun.pattern.NEGOTIATION')" value="NEGOTIATION" />
             </YdSelect>
           </YdFormItem>
         </YdForm>
         <YdDialogFooter>
-          <YdButton variant="outline" @click="createModalVisible = false">取消</YdButton>
-          <YdButton @click="submitCreate">确认创建</YdButton>
+          <YdButton variant="outline" @click="createModalVisible = false">
+            {{ t('common.cancel') }}
+          </YdButton>
+          <YdButton @click="submitCreate">{{ t('teamRun.confirmCreate') }}</YdButton>
         </YdDialogFooter>
       </YdDialogContent>
     </YdDialog>
@@ -380,34 +403,42 @@ async function handleCancel(row: TeamRun): Promise<void> {
     <YdDialog v-model:open="addMemberModalVisible">
       <YdDialogContent class="sm:max-w-[500px]">
         <YdDialogHeader>
-          <YdDialogTitle>添加成员</YdDialogTitle>
+          <YdDialogTitle>{{ t('teamRun.addMember') }}</YdDialogTitle>
         </YdDialogHeader>
         <YdForm :model="memberForm" label-width="100px">
-          <YdFormItem label="Agent 编码" required>
-            <YdInput v-model="memberForm.agentCode" placeholder="请输入 Agent 编码" />
+          <YdFormItem :label="t('teamRun.agentCode')" required>
+            <YdInput
+              v-model="memberForm.agentCode"
+              :placeholder="t('teamRun.agentCodePlaceholder')"
+            />
           </YdFormItem>
-          <YdFormItem label="角色">
-            <YdInput v-model="memberForm.role" placeholder="请输入角色名称" />
+          <YdFormItem :label="t('teamRun.role')">
+            <YdInput
+              v-model="memberForm.role"
+              :placeholder="t('teamRun.rolePlaceholder')"
+            />
           </YdFormItem>
-          <YdFormItem label="执行顺序">
+          <YdFormItem :label="t('teamRun.executionOrder')">
             <YdInput
               v-model.number="memberForm.executionOrder"
               type="number"
-              placeholder="执行顺序"
+              :placeholder="t('teamRun.executionOrder')"
             />
           </YdFormItem>
-          <YdFormItem label="输入上下文">
+          <YdFormItem :label="t('teamRun.inputContext')">
             <YdInput
               v-model="memberForm.inputContext"
               type="textarea"
               :rows="3"
-              placeholder="请输入输入上下文"
+              :placeholder="t('teamRun.inputContextPlaceholder')"
             />
           </YdFormItem>
         </YdForm>
         <YdDialogFooter>
-          <YdButton variant="outline" @click="addMemberModalVisible = false">取消</YdButton>
-          <YdButton @click="submitAddMember">确认添加</YdButton>
+          <YdButton variant="outline" @click="addMemberModalVisible = false">
+            {{ t('common.cancel') }}
+          </YdButton>
+          <YdButton @click="submitAddMember">{{ t('teamRun.confirmAdd') }}</YdButton>
         </YdDialogFooter>
       </YdDialogContent>
     </YdDialog>
@@ -419,13 +450,15 @@ async function handleCancel(row: TeamRun): Promise<void> {
     >
       <YdDialogContent class="sm:max-w-[800px]">
         <YdDialogHeader>
-          <YdDialogTitle>TeamRun 详情</YdDialogTitle>
+          <YdDialogTitle>{{ t('teamRun.detailTitle') }}</YdDialogTitle>
         </YdDialogHeader>
         <div v-if="selectedTeamRun">
           <!-- 基本信息 -->
           <YdCard class="mb-4">
             <YdCardHeader>
-              <YdCardTitle class="text-base font-medium">基本信息</YdCardTitle>
+              <YdCardTitle class="text-base font-medium">
+                {{ t('teamRun.sectionBasicInfo') }}
+              </YdCardTitle>
             </YdCardHeader>
             <YdCardContent>
               <div class="grid grid-cols-2 gap-5">
@@ -434,19 +467,19 @@ async function handleCancel(row: TeamRun): Promise<void> {
                   <span class="text-sm font-medium">{{ selectedTeamRun.teamRunId }}</span>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">名称:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('teamRun.title') }}:</span>
                   <span class="text-sm font-medium">{{ selectedTeamRun.title }}</span>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">描述:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('common.description') }}:</span>
                   <span class="text-sm font-medium">{{ selectedTeamRun.description ?? '-' }}</span>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">协作模式:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('teamRun.pattern') }}:</span>
                   <span class="text-sm font-medium">{{ selectedTeamRun.pattern ?? '-' }}</span>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">状态:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('common.status') }}:</span>
                   <YdBadge
                     :variant="
                       getStatusTagType(selectedTeamRun.status ?? '') as
@@ -457,23 +490,23 @@ async function handleCancel(row: TeamRun): Promise<void> {
                   </YdBadge>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">发起人:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('teamRun.initiatedBy') }}:</span>
                   <span class="text-sm font-medium">{{ selectedTeamRun.initiatedBy ?? '-' }}</span>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">创建时间:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('common.createTime') }}:</span>
                   <span class="text-sm font-medium">{{ selectedTeamRun.createdAt }}</span>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">启动时间:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('teamRun.startedAt') }}:</span>
                   <span class="text-sm font-medium">{{ selectedTeamRun.startedAt ?? '-' }}</span>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">完成时间:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('teamRun.completedAt') }}:</span>
                   <span class="text-sm font-medium">{{ selectedTeamRun.completedAt ?? '-' }}</span>
                 </div>
                 <div>
-                  <span class="text-muted-foreground text-sm">最终结果:</span>
+                  <span class="text-muted-foreground text-sm">{{ t('teamRun.finalResult') }}:</span>
                   <span class="text-sm font-medium">{{ selectedTeamRun.finalResult ?? '-' }}</span>
                 </div>
               </div>
@@ -483,9 +516,9 @@ async function handleCancel(row: TeamRun): Promise<void> {
           <!-- 成员列表 -->
           <YdCard>
             <YdCardHeader>
-              <YdCardTitle class="text-base font-medium"
-                >成员列表({{ selectedTeamRun.members?.length ?? 0 }})</YdCardTitle
-              >
+              <YdCardTitle class="text-base font-medium">
+                {{ t('teamRun.sectionMembers', { count: selectedTeamRun.members?.length ?? 0 }) }}
+              </YdCardTitle>
             </YdCardHeader>
             <YdCardContent>
               <div v-if="selectedTeamRun.members && selectedTeamRun.members.length > 0">
@@ -502,15 +535,15 @@ async function handleCancel(row: TeamRun): Promise<void> {
                       >
                     </div>
                     <div>
-                      <span class="text-muted-foreground text-sm">角色:</span>
+                      <span class="text-muted-foreground text-sm">{{ t('teamRun.role') }}:</span>
                       <span class="text-sm font-medium">{{ member.role ?? '-' }}</span>
                     </div>
                     <div>
-                      <span class="text-muted-foreground text-sm">顺序:</span>
+                      <span class="text-muted-foreground text-sm">{{ t('teamRun.order') }}:</span>
                       <span class="text-sm font-medium">{{ member.executionOrder }}</span>
                     </div>
                     <div>
-                      <span class="text-muted-foreground text-sm">状态:</span>
+                      <span class="text-muted-foreground text-sm">{{ t('common.status') }}:</span>
                       <YdBadge
                         :variant="
                           getStatusTagType(member.status ?? '') as
@@ -522,25 +555,29 @@ async function handleCancel(row: TeamRun): Promise<void> {
                       </YdBadge>
                     </div>
                     <div>
-                      <span class="text-muted-foreground text-sm">开始:</span>
+                      <span class="text-muted-foreground text-sm">{{ t('teamRun.startedAt') }}:</span>
                       <span class="text-sm font-medium">{{ member.startedAt ?? '-' }}</span>
                     </div>
                     <div>
-                      <span class="text-muted-foreground text-sm">完成:</span>
+                      <span class="text-muted-foreground text-sm">{{ t('teamRun.completedAt') }}:</span>
                       <span class="text-sm font-medium">{{ member.completedAt ?? '-' }}</span>
                     </div>
                     <div v-if="member.errorMessage" class="col-span-3">
-                      <span class="text-destructive text-sm">错误: {{ member.errorMessage }}</span>
+                      <span class="text-destructive text-sm">
+                        {{ t('teamRun.errorLabel') }}: {{ member.errorMessage }}
+                      </span>
                     </div>
                   </div>
                 </div>
               </div>
-              <YdEmptyState v-else description="暂无成员" />
+              <YdEmptyState v-else :description="t('teamRun.noMembers')" />
             </YdCardContent>
           </YdCard>
         </div>
         <YdDialogFooter>
-          <YdButton variant="outline" @click="teamRunDetailVisible = false">关闭</YdButton>
+          <YdButton variant="outline" @click="teamRunDetailVisible = false">
+            {{ t('common.cancel') }}
+          </YdButton>
         </YdDialogFooter>
       </YdDialogContent>
     </YdDialog>

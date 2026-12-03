@@ -34,6 +34,7 @@ import {
   YdFormItem,
 } from '@ydsz-core/ydsz-ui';
 import { h, onMounted, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { showToast } from '@ydsz/notification';
 import { YdConfirm } from '@ydsz-core/popup-ui';
@@ -47,6 +48,8 @@ import { createLogger } from '@ydsz-core/shared/utils';
 const logger = createLogger('cronjob-job-history');
 
 defineOptions({ name: 'JobHistoryManagement' });
+
+const { t } = useI18n();
 
 // ==================== 数据 ====================
 
@@ -72,7 +75,7 @@ async function handleViewDetail(row: JobHistoryVO): Promise<void> {
     const result = await detail({ jobId: row.jobId, version: row.version });
     detailRecord.value = result;
   } catch {
-    logger.warn('加载历史详情失败', row.jobId);
+    logger.warn(t('jobHistory.log.detailFailed'), row.jobId);
     isDetailVisible.value = false;
   }
 }
@@ -84,20 +87,23 @@ async function handleRollback(row: JobHistoryVO): Promise<void> {
   if (!row.jobId || row.version === undefined) return;
   try {
     await YdConfirm(
-      `确定回滚「${row.jobName ?? row.jobKey}」到版本 v${row.version} 吗？`,
-      '回滚确认',
+      t('jobHistory.rollbackConfirmText', {
+        name: row.jobName ?? row.jobKey,
+        version: row.version,
+      }),
+      t('jobHistory.rollbackConfirmTitle'),
       { type: 'warning' },
     );
   } catch {
-    logger.warn('用户取消回滚', row.jobId);
+    logger.warn(t('jobHistory.log.cancelled'), row.jobId);
     return;
   }
   try {
     await rollback({ jobId: row.jobId, version: row.version });
-    showToast.success($t('operation.rollback.success'));
+    showToast.success(t('jobHistory.rollbackSuccess'));
     gridApi.query();
   } catch {
-    logger.warn('回滚失败', row.jobId);
+    logger.warn(t('jobHistory.log.rollbackFailed'), row.jobId);
   }
 }
 
@@ -132,7 +138,7 @@ function openCompareDialog(jobId: string): void {
 /** 执行对比查询 */
 async function handleCompare(): Promise<void> {
   if (!compareJobId.value || compareV1.value === undefined || compareV2.value === undefined) {
-    showToast.warning('请选择需要对比的两个版本');
+    showToast.warning(t('jobHistory.compareVersionsRequired'));
     return;
   }
   try {
@@ -142,9 +148,9 @@ async function handleCompare(): Promise<void> {
       v2: compareV2.value,
     });
     compareResult.value = result ?? [];
-    showToast.success('对比完成');
+    showToast.success(t('jobHistory.compareDone'));
   } catch {
-    logger.warn('版本对比失败', compareJobId.value);
+    logger.warn(t('jobHistory.log.compareFailed'), compareJobId.value);
   }
 }
 
@@ -169,12 +175,8 @@ function changeTypeTagType(row: JobHistoryVO): 'success' | 'warning' | 'danger' 
 
 /** 变更类型中文映射 */
 function translateChangeType(changeType?: string): string {
-  const map: Record<string, string> = {
-    CREATE: '创建',
-    UPDATE: '更新',
-    DELETE: '删除',
-  };
-  return map[changeType ?? ''] ?? changeType ?? '-';
+  if (!changeType) return '-';
+  return t(`jobHistory.changeType.${changeType}`);
 }
 
 // ==================== 数据加载 ====================
@@ -187,7 +189,7 @@ async function loadVersions(jobId?: string): Promise<JobHistoryVO[]> {
     gridData.value = result ?? [];
     return gridData.value;
   } catch {
-    logger.warn('加载版本列表失败');
+    logger.warn(t('jobHistory.log.loadFailed'));
     gridData.value = [];
     return [];
   } finally {
@@ -199,18 +201,18 @@ async function loadVersions(jobId?: string): Promise<JobHistoryVO[]> {
 
 const gridOptions: VxeTableGridOptions<JobHistoryVO> = {
   columns: [
-    { type: 'seq', width: 50, title: '序号' },
-    { field: 'jobName', title: '任务名称', width: 160 },
-    { field: 'jobKey', title: '任务标识', width: 140 },
+    { type: 'seq', width: 50, title: t('common.seq') },
+    { field: 'jobName', title: t('jobHistory.jobName'), width: 160 },
+    { field: 'jobKey', title: t('jobHistory.jobKey'), width: 140 },
     {
       field: 'version',
-      title: '版本号',
+      title: t('jobHistory.version'),
       width: 90,
       formatter: ({ cellValue }) => `v${cellValue ?? '-'}`,
     },
     {
       field: 'changeType',
-      title: '变更类型',
+      title: t('jobHistory.changeTypeLabel'),
       width: 90,
       slots: {
         default: ({ row }) => {
@@ -221,14 +223,14 @@ const gridOptions: VxeTableGridOptions<JobHistoryVO> = {
         },
       },
     },
-    { field: 'changeRemark', title: '变更说明', minWidth: 160 },
+    { field: 'changeRemark', title: t('jobHistory.changeRemark'), minWidth: 160 },
     { field: 'cronExpression', title: 'Cron', width: 140 },
-    { field: 'handler', title: '执行器', width: 140 },
-    { field: 'changedBy', title: '修改人', width: 100 },
-    { field: 'changedAt', title: '修改时间', width: 170 },
+    { field: 'handler', title: t('jobHistory.handler'), width: 140 },
+    { field: 'changedBy', title: t('jobHistory.changedBy'), width: 100 },
+    { field: 'changedAt', title: t('jobHistory.changedAt'), width: 170 },
     {
       field: 'action',
-      title: '操作',
+      title: t('common.actions'),
       width: 220,
       fixed: 'right',
       slots: {
@@ -238,12 +240,12 @@ const gridOptions: VxeTableGridOptions<JobHistoryVO> = {
             h(
               YdButton,
               { size: 'sm', variant: 'link', onClick: () => handleViewDetail(item) },
-              () => '详情',
+              () => t('common.detail'),
             ),
             h(
               YdButton,
               { size: 'sm', variant: 'link', onClick: () => openCompareDialog(item.jobId ?? '') },
-              () => '对比',
+              () => t('jobHistory.compare'),
             ),
             h(
               YdButton,
@@ -253,7 +255,7 @@ const gridOptions: VxeTableGridOptions<JobHistoryVO> = {
                 disabled: isDelete(item),
                 onClick: () => handleRollback(item),
               },
-              () => '回滚',
+              () => t('jobHistory.rollback'),
             ),
           ]);
         },
@@ -276,8 +278,11 @@ const gridOptions: VxeTableGridOptions<JobHistoryVO> = {
     items: [
       {
         field: 'keyword',
-        title: '任务标识',
-        itemRender: { name: 'YdInput', props: { placeholder: '任务 ID / Key' } },
+        title: t('jobHistory.jobKey'),
+        itemRender: {
+          name: 'YdInput',
+          props: { placeholder: t('jobHistory.keywordPlaceholder') },
+        },
       },
     ],
   },
@@ -301,45 +306,45 @@ onMounted(() => {
 
 <template>
   <Page auto-content-height>
-    <Grid table-title="任务历史版本" />
+    <Grid :table-title="t('jobHistory.title')" />
 
     <!-- 详情历史 YdSheet -->
     <YdSheet v-model:open="isDetailVisible">
       <YdSheetContent side="right" class="w-[600px]">
         <template v-if="detailRecord">
           <YdDescriptions :column="2" border size="small">
-            <YdDescriptionsItem label="任务名称">{{
+            <YdDescriptionsItem :label="t('jobHistory.jobName')">{{
               detailRecord.jobName ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="任务标识">{{
+            <YdDescriptionsItem :label="t('jobHistory.jobKey')">{{
               detailRecord.jobKey ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="版本号"
-              >v{{ detailRecord.version ?? '-' }}</YdDescriptionsItem
-            >
-            <YdDescriptionsItem label="变更类型">
+            <YdDescriptionsItem :label="t('jobHistory.version')">
+              v{{ detailRecord.version ?? '-' }}
+            </YdDescriptionsItem>
+            <YdDescriptionsItem :label="t('jobHistory.changeTypeLabel')">
               <YdBadge :variant="changeTypeTagType(detailRecord)" size="sm">
                 {{ translateChangeType(detailRecord.changeType) }}
               </YdBadge>
             </YdDescriptionsItem>
-            <YdDescriptionsItem label="变更说明" :span="2">
+            <YdDescriptionsItem :label="t('jobHistory.changeRemark')" :span="2">
               {{ detailRecord.changeRemark ?? '-' }}
             </YdDescriptionsItem>
             <YdDescriptionsItem label="Cron">{{
               detailRecord.cronExpression ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="执行器">{{
+            <YdDescriptionsItem :label="t('jobHistory.handler')">{{
               detailRecord.handler ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="修改人">{{
+            <YdDescriptionsItem :label="t('jobHistory.changedBy')">{{
               detailRecord.changedBy ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="修改时间">{{
+            <YdDescriptionsItem :label="t('jobHistory.changedAt')">{{
               detailRecord.changedAt ?? '-'
             }}</YdDescriptionsItem>
           </YdDescriptions>
           <YdDescriptions v-if="detailRecord.snapshot" :column="1" border size="small" class="mt-3">
-            <YdDescriptionsItem label="版本快照">
+            <YdDescriptionsItem :label="t('jobHistory.snapshot')">
               <pre class="max-h-60 overflow-auto whitespace-pre-wrap break-all text-xs">{{
                 detailRecord.snapshot
               }}</pre>
@@ -352,11 +357,14 @@ onMounted(() => {
     <!-- 版本对比 YdSheet -->
     <YdSheet v-model:open="isCompareVisible">
       <YdSheetContent side="right" class="w-[700px]">
-        <div class="mb-2 text-base font-semibold">版本对比</div>
+        <div class="mb-2 text-base font-semibold">{{ t('jobHistory.compareTitle') }}</div>
         <YdForm label-width="80px" class="mb-3">
-          <YdFormItem label="版本 A">
+          <YdFormItem :label="t('jobHistory.versionA')">
             <YdSelectBase v-model="compareV1">
-              <YdSelectTriggerBase class="w-[180px]" placeholder="选择版本" />
+              <YdSelectTriggerBase
+                class="w-[180px]"
+                :placeholder="t('jobHistory.selectVersion')"
+              />
               <YdSelectContentBase>
                 <YdSelectItemBase
                   v-for="opt in versionOptions"
@@ -368,9 +376,12 @@ onMounted(() => {
               </YdSelectContentBase>
             </YdSelectBase>
           </YdFormItem>
-          <YdFormItem label="版本 B">
+          <YdFormItem :label="t('jobHistory.versionB')">
             <YdSelectBase v-model="compareV2">
-              <YdSelectTriggerBase class="w-[180px]" placeholder="选择版本" />
+              <YdSelectTriggerBase
+                class="w-[180px]"
+                :placeholder="t('jobHistory.selectVersion')"
+              />
               <YdSelectContentBase>
                 <YdSelectItemBase
                   v-for="opt in versionOptions"
@@ -383,7 +394,9 @@ onMounted(() => {
             </YdSelectBase>
           </YdFormItem>
           <YdFormItem>
-            <YdButton @click="handleCompare">开始对比</YdButton>
+            <YdButton @click="handleCompare">
+              {{ t('jobHistory.startCompare') }}
+            </YdButton>
           </YdFormItem>
         </YdForm>
         <div v-if="compareResult.length > 0" class="space-y-2">

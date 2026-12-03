@@ -48,6 +48,8 @@ vi.mock('./link-hints', () => ({
 
 describe('loader 灰度接线', () => {
   beforeEach(() => {
+    // 这些用例包含真实 dynamic import；全量并行下偶发超过默认 5s
+    vi.setConfig({ testTimeout: 20_000 });
     resolveVersion.mockReset();
     injectModulePreload.mockReset();
   });

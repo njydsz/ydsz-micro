@@ -16,6 +16,7 @@ import { $t } from '@ydsz/locales';
  */
 import { showToast } from '@ydsz/notification';
 import { YdConfirm } from '@ydsz-core/popup-ui';
+import { useI18n } from 'vue-i18n';
 import type { CEPPatternVO, CEPHitVO } from '#/api/models';
 import type { VxeTableGridOptions } from '@ydsz/plugins/vxe-table';
 import { Page } from '@ydsz/common-ui';
@@ -54,6 +55,8 @@ import {
 import { formatJsonResult, parseJsonArray, parseJsonObject } from '#/utils/format';
 defineOptions({ name: 'CepManagement' });
 
+const { t } = useI18n();
+
 /** 格式化后端 Duration（ISO-8601 字符串或 {seconds} 对象）为可读文案 */
 function formatWindow(window?: Record<string, unknown> | string): string {
   if (!window) return '-';
@@ -63,38 +66,40 @@ function formatWindow(window?: Record<string, unknown> | string): string {
       const h = Number(m[1] ?? 0);
       const min = Number(m[2] ?? 0);
       const s = Number(m[3] ?? 0);
-      if (h > 0) return `${h} 小时${min > 0 ? ` ${min} 分` : ''}`;
-      if (min > 0) return `${min} 分钟`;
-      return `${s} 秒`;
+      if (h > 0) {
+        return min > 0 ? t('cep.duration.hoursAndMinutes', { h, m: min }) : t('cep.duration.hours', { value: h });
+      }
+      if (min > 0) return t('cep.duration.minutes', { value: min });
+      return t('cep.duration.seconds', { value: s });
     }
     return window;
   }
   const sec = (window as { seconds?: number }).seconds;
-  if (typeof sec === 'number') return `${sec} 秒`;
+  if (typeof sec === 'number') return t('cep.duration.seconds', { value: sec });
   return JSON.stringify(window);
 }
 
 /** ==================== 模式列表 ==================== */
 const gridOptions: VxeTableGridOptions<CEPPatternVO> = {
   columns: [
-    { type: 'seq', width: 50, title: '序号' },
-    { field: 'ruleCode', title: '规则编码', width: 150 },
-    { field: 'name', title: '模式名称', width: 160 },
-    { field: 'eventType', title: '事件类型', width: 120 },
+    { type: 'seq', width: 50, title: t('common.seq') },
+    { field: 'ruleCode', title: t('cep.ruleCode'), width: 150 },
+    { field: 'name', title: t('cep.patternName'), width: 160 },
+    { field: 'eventType', title: t('cep.eventType'), width: 120 },
     {
       field: 'window',
-      title: '时间窗口',
+      title: t('cep.window'),
       width: 110,
       slots: {
         default: ({ row }: { row: CEPPatternVO }) => formatWindow(row.window),
       },
     },
-    { field: 'threshold', title: '阈值', width: 90 },
-    { field: 'filter', title: '过滤条件', minWidth: 140 },
-    { field: 'description', title: '描述', minWidth: 150 },
+    { field: 'threshold', title: t('cep.threshold'), width: 90 },
+    { field: 'filter', title: t('cep.filter'), minWidth: 140 },
+    { field: 'description', title: t('common.description'), minWidth: 150 },
     {
       field: 'action',
-      title: '操作',
+      title: t('common.actions'),
       width: 220,
       fixed: 'right',
       slots: {
@@ -103,7 +108,7 @@ const gridOptions: VxeTableGridOptions<CEPPatternVO> = {
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => openDetail(row) },
-              () => '详情',
+              () => t('common.detail'),
             ),
             h(
               YdButton,
@@ -112,7 +117,7 @@ const gridOptions: VxeTableGridOptions<CEPPatternVO> = {
                 variant: 'link',
                 onClick: () => handleToggle(row, true),
               },
-              () => '启用',
+              () => t('common.enable'),
             ),
             h(
               YdButton,
@@ -121,12 +126,12 @@ const gridOptions: VxeTableGridOptions<CEPPatternVO> = {
                 variant: 'link',
                 onClick: () => handleToggle(row, false),
               },
-              () => '禁用',
+              () => t('common.disable'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleUnregister(row) },
-              () => '注销',
+              () => t('cep.unregister'),
             ),
           ]),
       },
@@ -195,7 +200,7 @@ function toIsoDuration(value: number, unit: PatternFormData['windowUnit']): stri
 
 async function handleRegister() {
   if (!patternForm.ruleCode.trim() || !patternForm.name.trim()) {
-    showToast.warning('规则编码与模式名称必填');
+    showToast.warning(t('cep.ruleCodeAndNameRequired'));
     return;
   }
   registering.value = true;
@@ -211,7 +216,7 @@ async function handleRegister() {
       threshold: patternForm.threshold,
       description: patternForm.description.trim() || undefined,
     });
-    showToast.success('注册成功');
+    showToast.success(t('cep.registerSuccess'));
     registerVisible.value = false;
     gridApi.query();
   } finally {
@@ -222,9 +227,12 @@ async function handleRegister() {
 async function handleUnregister(row: CEPPatternVO) {
   if (!row.id) return;
   try {
-    await YdConfirm(`确定注销模式「${row.name}」吗？`, { title: '注销确认', type: 'warning' });
+    await YdConfirm(t('cep.unregisterConfirmText', { name: row.name }), {
+      title: t('cep.unregisterConfirmTitle'),
+      type: 'warning',
+    });
     await unregisterPattern({ patternId: row.id });
-    showToast.success('注销成功');
+    showToast.success(t('cep.unregisterSuccess'));
     gridApi.query();
   } catch {
     /* 错误提示由请求拦截器统一处理 */
@@ -237,10 +245,10 @@ async function handleToggle(row: CEPPatternVO, enable: boolean) {
   try {
     if (enable) {
       await enablePattern({ id: row.id });
-      showToast.success($t('operation.enable.success'));
+      showToast.success(t('common.enable'));
     } else {
       await disablePattern({ id: row.id });
-      showToast.success($t('operation.disable.success'));
+      showToast.success(t('common.disable'));
     }
     gridApi.query();
   } catch {
@@ -255,7 +263,7 @@ const eventResult = ref('');
 async function handleFeedEvent() {
   const payload = parseJsonObject(eventText.value);
   if (!payload) {
-    showToast.warning('事件内容需为合法 JSON 对象');
+    showToast.warning(t('cep.jsonObjectRequired'));
     return;
   }
   const data = await feedEvent(payload);
@@ -265,7 +273,7 @@ async function handleFeedEvent() {
 async function handleFeedEvents() {
   const payload = parseJsonArray(eventText.value);
   if (!payload) {
-    showToast.warning('事件内容需为合法 JSON 数组（元素为对象）');
+    showToast.warning(t('cep.jsonArrayRequired'));
     return;
   }
   const data = await feedEvents(payload);
@@ -360,7 +368,7 @@ async function handleTestPattern() {
   if (!currentPatternId.value) return;
   const payload = parseJsonObject(testEventText.value);
   if (!payload) {
-    showToast.warning('事件内容需为合法 JSON 对象');
+    showToast.warning(t('cep.jsonObjectRequired'));
     return;
   }
   testEventLoading.value = true;
@@ -384,20 +392,26 @@ onMounted(() => {
   <Page auto-content-height>
     <div class="flex flex-col gap-3 p-5">
       <!-- 模式列表 -->
-      <Grid table-title="CEP 模式列表">
+      <Grid :table-title="t('cep.patternList')">
         <template #toolbar-tools>
-          <YdButton type="primary" @click="openRegister">注册模式</YdButton>
+          <YdButton type="primary" @click="openRegister">
+            {{ t('cep.register') }}
+          </YdButton>
         </template>
       </Grid>
 
       <!-- 事件上抛 + 全局命中 -->
       <div class="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <div class="rounded border border-gray-200 bg-white p-3">
-          <div class="mb-2 text-sm font-medium">事件上抛</div>
+          <div class="mb-2 text-sm font-medium">{{ t('cep.eventFeedTitle') }}</div>
           <YdInput v-model="eventText" type="textarea" :rows="8" class="mb-2" />
           <div class="flex gap-2">
-            <YdButton type="primary" @click="handleFeedEvent">上抛单个</YdButton>
-            <YdButton type="success" @click="handleFeedEvents">批量上抛</YdButton>
+            <YdButton type="primary" @click="handleFeedEvent">
+              {{ t('cep.feedSingle') }}
+            </YdButton>
+            <YdButton type="success" @click="handleFeedEvents">
+              {{ t('cep.feedBatch') }}
+            </YdButton>
           </div>
           <pre
             v-if="eventResult"
@@ -406,16 +420,18 @@ onMounted(() => {
         </div>
         <div class="rounded border border-gray-200 bg-white p-3">
           <div class="mb-2 flex items-center justify-between">
-            <span class="text-sm font-medium">最近命中</span>
-            <YdButton size="small" @click="loadHitsAndStats">刷新</YdButton>
+            <span class="text-sm font-medium">{{ t('cep.recentHits') }}</span>
+            <YdButton size="small" @click="loadHitsAndStats">
+              {{ t('common.refresh') }}
+            </YdButton>
           </div>
-          <YdTable :data="hits" border size="small" :empty-text="'暂无命中记录'">
-            <YdTableColumn prop="ruleCode" label="规则编码" min-width="140" />
-            <YdTableColumn prop="patternId" label="模式ID" min-width="140" />
-            <YdTableColumn prop="metric" label="指标" width="90" />
-            <YdTableColumn prop="hitAt" label="命中时间" width="170" />
+          <YdTable :data="hits" border size="small" :empty-text="t('cep.noHits')">
+            <YdTableColumn prop="ruleCode" :label="t('cep.ruleCode')" min-width="140" />
+            <YdTableColumn prop="patternId" :label="t('cep.patternId')" min-width="140" />
+            <YdTableColumn prop="metric" :label="t('cep.metric')" width="90" />
+            <YdTableColumn prop="hitAt" :label="t('cep.hitAt')" width="170" />
           </YdTable>
-          <div class="mt-3 text-sm font-medium">全局统计</div>
+          <div class="mt-3 text-sm font-medium">{{ t('cep.globalStats') }}</div>
           <pre
             class="mt-1 max-h-40 overflow-auto rounded border border-gray-300 bg-gray-50 p-3 text-xs"
             >{{ statText }}</pre>
@@ -424,112 +440,123 @@ onMounted(() => {
     </div>
 
     <!-- 注册模式弹窗 -->
-    <YdDialog v-model="registerVisible" title="注册模式" width="480px">
+    <YdDialog v-model="registerVisible" :title="t('cep.register')" width="480px">
       <YdForm label-width="90px" label-position="right">
-        <YdFormItem label="规则编码" required>
-          <YdInput v-model="patternForm.ruleCode" placeholder="请输入规则编码" />
+        <YdFormItem :label="t('cep.ruleCode')" required>
+          <YdInput v-model="patternForm.ruleCode" :placeholder="t('cep.ruleCodePlaceholder')" />
         </YdFormItem>
-        <YdFormItem label="模式名称" required>
-          <YdInput v-model="patternForm.name" placeholder="请输入模式名称" />
+        <YdFormItem :label="t('cep.patternName')" required>
+          <YdInput v-model="patternForm.name" :placeholder="t('cep.patternNamePlaceholder')" />
         </YdFormItem>
-        <YdFormItem label="事件类型">
+        <YdFormItem :label="t('cep.eventType')">
           <YdInput
             v-model="patternForm.eventType"
-            placeholder="单个事件类型（与下方多类型二选一）"
+            :placeholder="t('cep.eventTypePlaceholder')"
           />
         </YdFormItem>
-        <YdFormItem label="多事件类型">
+        <YdFormItem :label="t('cep.eventTypes')">
           <YdSelect
             v-model="patternForm.eventTypes"
             multiple
             filterable
             allow-create
             default-first-option
-            placeholder="多类型 OR 匹配，可输入后回车创建"
+            :placeholder="t('cep.eventTypesPlaceholder')"
           />
         </YdFormItem>
-        <YdFormItem label="时间窗口">
+        <YdFormItem :label="t('cep.window')">
           <div class="flex gap-2">
             <YdNumberFieldInput v-model="patternForm.windowValue" :min="1" class="!w-28" />
             <YdSelect v-model="patternForm.windowUnit" class="!w-24">
-              <YdSelectItem label="秒" value="S" />
-              <YdSelectItem label="分钟" value="M" />
-              <YdSelectItem label="小时" value="H" />
+              <YdSelectItem :label="t('cep.unitSecond')" value="S" />
+              <YdSelectItem :label="t('cep.unitMinute')" value="M" />
+              <YdSelectItem :label="t('cep.unitHour')" value="H" />
             </YdSelect>
           </div>
         </YdFormItem>
-        <YdFormItem label="过滤条件">
+        <YdFormItem :label="t('cep.filter')">
           <YdInput
             v-model="patternForm.filter"
             type="textarea"
             :rows="2"
-            placeholder="LiteExpr 表达式，如 $event.amount > 100"
+            :placeholder="t('cep.filterPlaceholder')"
           />
         </YdFormItem>
-        <YdFormItem label="阈值">
+        <YdFormItem :label="t('cep.threshold')">
           <YdNumberFieldInput v-model="patternForm.threshold" :min="1" />
         </YdFormItem>
-        <YdFormItem label="描述">
+        <YdFormItem :label="t('common.description')">
           <YdInput
             v-model="patternForm.description"
             type="textarea"
             :rows="2"
-            placeholder="请输入描述"
+            :placeholder="t('cep.descriptionPlaceholder')"
           />
         </YdFormItem>
       </YdForm>
       <template #footer>
-        <YdButton @click="registerVisible = false">取消</YdButton>
-        <YdButton type="primary" :loading="registering" @click="handleRegister">确定</YdButton>
+        <YdButton @click="registerVisible = false">
+          {{ t('common.cancel') }}
+        </YdButton>
+        <YdButton type="primary" :loading="registering" @click="handleRegister">
+          {{ t('common.confirm') }}
+        </YdButton>
       </template>
     </YdDialog>
 
     <!-- 模式详情弹窗 -->
     <YdDialog
       v-model="detailVisible"
-      :title="`模式详情 - ${currentPattern?.name ?? ''}`"
+      :title="t('cep.detailTitle', { name: currentPattern?.name ?? '' })"
       width="780px"
       top="5vh"
     >
       <div v-loading="detailLoading">
         <YdTabs v-model="detailActiveTab">
           <!-- 基本信息：输入序列 / 输出条件 / 动作配置 -->
-          <YdTabsContent label="模式配置" name="info">
+          <YdTabsContent :label="t('cep.tabConfig')" name="info">
             <div class="space-y-4 p-2">
               <div class="rounded border border-gray-200 bg-gray-50 p-3">
-                <div class="mb-2 text-xs font-semibold text-gray-600">输入序列</div>
+                <div class="mb-2 text-xs font-semibold text-gray-600">
+                  {{ t('cep.sectionInputSequence') }}
+                </div>
                 <div class="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span class="text-gray-500">事件类型：</span
+                    <span class="text-gray-500">{{ t('cep.eventType') }}：</span
                     >{{ currentPattern?.eventType ?? '-' }}
                   </div>
                   <div>
-                    <span class="text-gray-500">过滤条件：</span>{{ currentPattern?.filter ?? '-' }}
+                    <span class="text-gray-500">{{ t('cep.filter') }}：</span
+                    >{{ currentPattern?.filter ?? '-' }}
                   </div>
                 </div>
               </div>
               <div class="rounded border border-gray-200 bg-gray-50 p-3">
-                <div class="mb-2 text-xs font-semibold text-gray-600">输出条件</div>
+                <div class="mb-2 text-xs font-semibold text-gray-600">
+                  {{ t('cep.sectionOutputCondition') }}
+                </div>
                 <div class="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span class="text-gray-500">时间窗口：</span
+                    <span class="text-gray-500">{{ t('cep.window') }}：</span
                     >{{ formatWindow(currentPattern?.window) }}
                   </div>
                   <div>
-                    <span class="text-gray-500">触发阈值：</span
+                    <span class="text-gray-500">{{ t('cep.triggerThreshold') }}：</span
                     >{{ currentPattern?.threshold ?? '-' }}
                   </div>
                 </div>
               </div>
               <div class="rounded border border-gray-200 bg-gray-50 p-3">
-                <div class="mb-2 text-xs font-semibold text-gray-600">动作配置</div>
+                <div class="mb-2 text-xs font-semibold text-gray-600">
+                  {{ t('cep.sectionActionConfig') }}
+                </div>
                 <div class="grid grid-cols-2 gap-3 text-sm">
                   <div>
-                    <span class="text-gray-500">关联规则编码：</span
+                    <span class="text-gray-500">{{ t('cep.ruleCode') }}：</span
                     >{{ currentPattern?.ruleCode ?? '-' }}
                   </div>
                   <div>
-                    <span class="text-gray-500">模式描述：</span
+                    <span class="text-gray-500">{{ t('cep.patternDescription') }}：</span
                     >{{ currentPattern?.description ?? '-' }}
                   </div>
                 </div>
@@ -538,7 +565,7 @@ onMounted(() => {
           </YdTabsContent>
 
           <!-- 命中统计面板 -->
-          <YdTabsContent label="命中统计" name="statistics">
+          <YdTabsContent :label="t('cep.tabStatistics')" name="statistics">
             <div v-loading="statisticsLoading" class="p-2">
               <div v-if="statisticsData" class="grid grid-cols-3 gap-3">
                 <div
@@ -552,15 +579,19 @@ onMounted(() => {
                   </div>
                 </div>
               </div>
-              <div v-else class="py-8 text-center text-sm text-gray-400">暂无统计数据</div>
+              <div v-else class="py-8 text-center text-sm text-gray-400">
+                {{ t('cep.noStatistics') }}
+              </div>
             </div>
           </YdTabsContent>
 
           <!-- 命中记录（分页） -->
-          <YdTabsContent label="命中记录" name="hits">
+          <YdTabsContent :label="t('cep.tabHits')" name="hits">
             <div class="p-2">
               <div class="mb-2 flex items-center justify-between">
-                <YdButton size="small" @click="loadPatternHits">刷新</YdButton>
+                <YdButton size="small" @click="loadPatternHits">
+                  {{ t('common.refresh') }}
+                </YdButton>
                 <YdPagination
                   v-model:current-page="hitsPageNum"
                   v-model:page-size="hitsPageSize"
@@ -577,13 +608,13 @@ onMounted(() => {
                 border
                 size="small"
                 :loading="hitsLoading"
-                empty-text="暂无命中记录"
+                :empty-text="t('cep.noHits')"
               >
-                <YdTableColumn type="seq" label="序号" width="60" />
-                <YdTableColumn prop="hitAt" label="命中时间" width="170" />
-                <YdTableColumn prop="metric" label="指标值" width="100" />
-                <YdTableColumn prop="ruleCode" label="规则编码" min-width="140" />
-                <YdTableColumn label="上下文" min-width="200">
+                <YdTableColumn type="seq" :label="t('common.seq')" width="60" />
+                <YdTableColumn prop="hitAt" :label="t('cep.hitAt')" width="170" />
+                <YdTableColumn prop="metric" :label="t('cep.metricValue')" width="100" />
+                <YdTableColumn prop="ruleCode" :label="t('cep.ruleCode')" min-width="140" />
+                <YdTableColumn :label="t('cep.context')" min-width="200">
                   <template #default="{ row }">
                     <span class="text-xs text-gray-500">{{
                       formatJsonResult(row.context ?? row)
@@ -595,19 +626,21 @@ onMounted(() => {
           </YdTabsContent>
 
           <!-- 测试事件推送 -->
-          <YdTabsContent label="测试事件" name="test">
+          <YdTabsContent :label="t('cep.tabTestEvent')" name="test">
             <div class="space-y-3 p-2">
               <YdInput
                 v-model="testEventText"
                 type="textarea"
                 :rows="6"
-                placeholder='填写测试事件 JSON，如 {"eventType":"LOGIN_FAILED","userId":"U001"}'
+                :placeholder="t('cep.testEventPlaceholder')"
               />
               <div class="flex gap-2">
                 <YdButton type="primary" :loading="testEventLoading" @click="handleTestPattern">
-                  推送测试
+                  {{ t('cep.pushTest') }}
                 </YdButton>
-                <YdButton @click="detailActiveTab = 'statistics'">查看统计</YdButton>
+                <YdButton @click="detailActiveTab = 'statistics'">
+                  {{ t('cep.viewStatistics') }}
+                </YdButton>
               </div>
               <pre
                 v-if="testEventResult"

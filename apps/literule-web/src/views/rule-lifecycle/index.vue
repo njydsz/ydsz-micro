@@ -87,12 +87,12 @@ const rejectComment = ref('');
 const pendingGridOptions: VxeTableGridOptions<ApprovalRecordVO> = {
   columns: [
     { type: 'seq', width: 50, title: '#' },
-    { field: 'recordId', title: '审批ID', width: 130 },
-    { field: 'ruleCode', title: '规则编码', width: 150 },
-    { field: 'flowCode', title: '审批流编码', width: 140 },
+    { field: 'recordId', title: t('ruleLifecycle.recordId'), width: 130 },
+    { field: 'ruleCode', title: t('ruleLifecycle.ruleCode'), width: 150 },
+    { field: 'flowCode', title: t('ruleLifecycle.flowCode'), width: 140 },
     {
       field: 'currentLevel',
-      title: '当前层级',
+      title: t('ruleLifecycle.currentLevelLabel'),
       width: 90,
       slots: {
         default: ({ row }) => h(YdBadge, { variant: 'primary' }, () => `L${row.currentLevel ?? 1}`),
@@ -100,18 +100,18 @@ const pendingGridOptions: VxeTableGridOptions<ApprovalRecordVO> = {
     },
     {
       field: 'currentStatus',
-      title: '状态',
+      title: t('common.status'),
       width: 100,
       slots: {
         default: ({ row }) =>
           h(YdBadge, { variant: statusTagType(row.currentStatus) }, () => row.currentStatus ?? '-'),
       },
     },
-    { field: 'createdAt', title: '提交时间', width: 160 },
-    { field: 'updatedAt', title: '更新时间', width: 160 },
+    { field: 'createdAt', title: t('ruleLifecycle.submittedAt'), width: 160 },
+    { field: 'updatedAt', title: t('ruleLifecycle.updatedAt'), width: 160 },
     {
       field: 'action',
-      title: '操作',
+      title: t('common.actions'),
       width: 280,
       fixed: 'right',
       slots: {
@@ -120,22 +120,22 @@ const pendingGridOptions: VxeTableGridOptions<ApprovalRecordVO> = {
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleApprove(row) },
-              () => '通过',
+              () => t('ruleLifecycle.approve'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => openRejectDialog(row) },
-              () => '驳回',
+              () => t('ruleLifecycle.reject'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleViewStatus(row) },
-              () => '审批状态',
+              () => t('ruleLifecycle.approvalStatus'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleCancel(row) },
-              () => '撤销',
+              () => t('ruleLifecycle.cancel'),
             ),
           ]),
       },
@@ -155,31 +155,37 @@ const pendingGridOptions: VxeTableGridOptions<ApprovalRecordVO> = {
 const flowGridOptions: VxeTableGridOptions<ApprovalFlowVO> = {
   columns: [
     { type: 'seq', width: 50, title: '#' },
-    { field: 'flowCode', title: '流程编码', width: 150 },
-    { field: 'name', title: '流程名称', minWidth: 180 },
+    { field: 'flowCode', title: t('ruleLifecycle.flowCode'), width: 150 },
+    { field: 'name', title: t('ruleLifecycle.flowName'), minWidth: 180 },
     {
       field: 'steps',
-      title: '审批节点',
+      title: t('ruleLifecycle.approvalNodes'),
       minWidth: 200,
       slots: {
         default: ({ row }) =>
-          h('span', {}, Array.isArray(row.steps) ? `${row.steps.length} 级审批` : '-'),
+          h(
+            'span',
+            {},
+            Array.isArray(row.steps)
+              ? t('ruleLifecycle.levelsOfApproval', { count: row.steps.length })
+              : '-',
+          ),
       },
     },
     {
       field: 'isEnabled',
-      title: '状态',
+      title: t('common.status'),
       width: 80,
       slots: {
         default: ({ row }) =>
           h(YdBadge, { variant: row.isEnabled ? 'success' : 'info' }, () =>
-            row.isEnabled ? '启用' : '停用',
+            row.isEnabled ? t('common.enable') : t('ruleLifecycle.disabled'),
           ),
       },
     },
     {
       field: 'action',
-      title: '操作',
+      title: t('common.actions'),
       width: 220,
       fixed: 'right',
       slots: {
@@ -188,17 +194,17 @@ const flowGridOptions: VxeTableGridOptions<ApprovalFlowVO> = {
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleFlowApprove(row) },
-              () => '层级通过',
+              () => t('ruleLifecycle.levelApprove'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleFlowReject(row) },
-              () => '层级驳回',
+              () => t('ruleLifecycle.levelReject'),
             ),
             h(
               YdButton,
               { size: 'small', variant: 'link', onClick: () => handleViewStatus(row) },
-              () => '查看详情',
+              () => t('ruleLifecycle.viewDetail'),
             ),
           ]),
       },
@@ -232,7 +238,7 @@ async function loadPending(): Promise<void> {
   try {
     pendingList.value = await pendingApprovals({});
   } catch (error) {
-    logger.warn('加载待审批列表失败: {}', error);
+    logger.warn(t('ruleLifecycle.log.loadPendingFailed'), error);
   } finally {
     loading.value = false;
   }
@@ -242,7 +248,7 @@ async function loadFlows(): Promise<void> {
   try {
     flowList.value = await approvalFlows();
   } catch (error) {
-    logger.warn('加载审批流程模板失败: {}', error);
+    logger.warn(t('ruleLifecycle.log.loadFlowsFailed'), error);
   }
 }
 
@@ -255,22 +261,26 @@ async function loadAll(): Promise<void> {
 async function handleApprove(row: ApprovalRecordVO): Promise<void> {
   if (!row.ruleCode) return;
   try {
-    await YdConfirm(`确认通过规则 "${row.ruleCode}" 的审批？`, '审批确认', { icon: 'warning' });
+    await YdConfirm(
+      t('ruleLifecycle.approveConfirmText', { ruleCode: row.ruleCode }),
+      t('ruleLifecycle.approveConfirmTitle'),
+      { icon: 'warning' },
+    );
   } catch {
-    logger.debug('用户取消审批通过');
+    logger.debug(t('ruleLifecycle.log.approveCancelled'));
     return;
   }
   try {
     await approve({ ruleCode: row.ruleCode }, { comment: '' });
     await YdAlert({
-      content: '审批已通过',
-      title: '审批结果',
+      content: t('ruleLifecycle.approvedContent'),
+      title: t('ruleLifecycle.approvalResultTitle'),
       icon: 'success',
-      confirmText: '确定',
+      confirmText: t('common.confirm'),
     });
     await loadPending();
   } catch (error) {
-    logger.warn('审批通过失败: {}', error);
+    logger.warn(t('ruleLifecycle.log.approveFailed'), error);
   }
 }
 
@@ -284,20 +294,25 @@ function openRejectDialog(row: ApprovalRecordVO): void {
 async function handleRejectSubmit(): Promise<void> {
   if (!rejectReason.value.trim()) {
     await YdAlert({
-      content: '请填写驳回原因',
-      title: '提示',
+      content: t('ruleLifecycle.rejectReasonRequired'),
+      title: t('ruleLifecycle.tipTitle'),
       icon: 'warning',
-      confirmText: '确定',
+      confirmText: t('common.confirm'),
     });
     return;
   }
   try {
     await reject({ ruleCode: currentRuleCode.value }, { reason: rejectReason.value });
     rejectDialogVisible.value = false;
-    await YdAlert({ content: '已驳回', title: '操作结果', icon: 'info', confirmText: '确定' });
+    await YdAlert({
+      content: t('ruleLifecycle.rejectedContent'),
+      title: t('ruleLifecycle.operationResultTitle'),
+      icon: 'info',
+      confirmText: t('common.confirm'),
+    });
     await loadPending();
   } catch (error) {
-    logger.warn('驳回失败: {}', error);
+    logger.warn(t('ruleLifecycle.log.rejectFailed'), error);
   }
 }
 
@@ -316,24 +331,33 @@ async function handleViewStatus(row: ApprovalFlowVO | ApprovalRecordVO): Promise
     currentStatusRecord.value = await approvalStatus({ ruleCode: row.ruleCode });
     statusDialogVisible.value = true;
   } catch (error) {
-    logger.warn('查询审批状态失败: {}', error);
+    logger.warn(t('ruleLifecycle.log.statusQueryFailed'), error);
   }
 }
 
 async function handleCancel(row: ApprovalRecordVO): Promise<void> {
   if (!row.ruleCode) return;
   try {
-    await YdConfirm(`确认撤销规则 "${row.ruleCode}" 的审批申请？`, '撤销确认', { icon: 'warning' });
+    await YdConfirm(
+      t('ruleLifecycle.cancelConfirmText', { ruleCode: row.ruleCode }),
+      t('ruleLifecycle.cancelConfirmTitle'),
+      { icon: 'warning' },
+    );
   } catch {
-    logger.debug('用户取消撤销审批');
+    logger.debug(t('ruleLifecycle.log.cancelCancelled'));
     return;
   }
   try {
     await cancelReview({ ruleCode: row.ruleCode });
-    await YdAlert({ content: '已撤销', title: '操作结果', icon: 'info', confirmText: '确定' });
+    await YdAlert({
+      content: t('ruleLifecycle.cancelledContent'),
+      title: t('ruleLifecycle.operationResultTitle'),
+      icon: 'info',
+      confirmText: t('common.confirm'),
+    });
     await loadPending();
   } catch (error) {
-    logger.warn('撤销审批失败: {}', error);
+    logger.warn(t('ruleLifecycle.log.cancelFailed'), error);
   }
 }
 
@@ -341,24 +365,32 @@ async function handleFlowApprove(row: ApprovalFlowVO): Promise<void> {
   if (!row.flowCode) return;
   // 层级通过：需要指定 ruleCode，此处使用流程模板模式先行通过第一级
   try {
-    await YdConfirm(`确认触发流程 "${row.name}" 的层级通过？`, '操作确认', { icon: 'warning' });
+    await YdConfirm(
+      t('ruleLifecycle.levelApproveConfirmText', { name: row.name }),
+      t('ruleLifecycle.operationConfirmTitle'),
+      { icon: 'warning' },
+    );
   } catch {
-    logger.debug('用户取消层级通过');
+    logger.debug(t('ruleLifecycle.log.levelApproveCancelled'));
     return;
   }
-  logger.info('层级通过审批流: {} (ruleCode 需在前端指定)', row.flowCode);
+  logger.info(t('ruleLifecycle.log.levelApproveInfo'), row.flowCode);
   await loadFlows();
 }
 
 async function handleFlowReject(row: ApprovalFlowVO): Promise<void> {
   if (!row.flowCode) return;
   try {
-    await YdConfirm(`确认触发流程 "${row.name}" 的层级驳回？`, '操作确认', { icon: 'warning' });
+    await YdConfirm(
+      t('ruleLifecycle.levelRejectConfirmText', { name: row.name }),
+      t('ruleLifecycle.operationConfirmTitle'),
+      { icon: 'warning' },
+    );
   } catch {
-    logger.debug('用户取消层级驳回');
+    logger.debug(t('ruleLifecycle.log.levelRejectCancelled'));
     return;
   }
-  logger.info('层级驳回审批流: {}', row.flowCode);
+    logger.info(t('ruleLifecycle.log.levelRejectInfo'), row.flowCode);
   await loadFlows();
 }
 
@@ -437,20 +469,20 @@ onMounted(() => {
       <!-- 审批状态弹窗 -->
       <YdDialog
         v-model="statusDialogVisible"
-        :title="`审批状态 - ${currentRuleCode}`"
+        :title="t('ruleLifecycle.approvalStatusTitle', { ruleCode: currentRuleCode })"
         width="560px"
       >
         <div v-if="currentStatusRecord" class="space-y-3">
           <YdRow :gutter="12">
             <YdCol :span="12">
               <YdCard shadow="never" class="text-center">
-                <p class="text-xs text-gray-500">当前层级</p>
+                <p class="text-xs text-gray-500">{{ t('ruleLifecycle.currentLevelLabel') }}</p>
                 <p class="text-lg font-medium">L{{ currentStatusRecord.currentLevel ?? 1 }}</p>
               </YdCard>
             </YdCol>
             <YdCol :span="12">
               <YdCard shadow="never" class="text-center">
-                <p class="text-xs text-gray-500">当前状态</p>
+                <p class="text-xs text-gray-500">{{ t('common.status') }}</p>
                 <YdBadge :type="statusTagType(currentStatusRecord.currentStatus)">
                   {{ currentStatusRecord.currentStatus ?? '-' }}
                 </YdBadge>
@@ -470,7 +502,7 @@ onMounted(() => {
                     : 'primary'
               "
             >
-              {{ step.label }} - {{ step.approver ?? '待分配' }}
+              {{ step.label }} - {{ step.approver ?? t('ruleLifecycle.unassigned') }}
             </YdTimelineItem>
           </YdTimeline>
         </div>

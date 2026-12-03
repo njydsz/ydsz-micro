@@ -122,5 +122,12 @@
   "fallback": {
     "fallback.notFound": "Page not found",
     "fallback.back": "Go back"
-  }
+  },
+  "enable": "Enable",
+  "disable": "Disable",
+  "detail": "Details",
+  "description": "Description",
+  "type": "Type",
+  "createUser": "Creator",
+  "operator": "Operator"
 }

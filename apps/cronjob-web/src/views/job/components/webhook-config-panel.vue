@@ -41,7 +41,7 @@ import {
   YdForm,
   YdFormItem,
 } from '@ydsz-core/ydsz-ui';
-import { nextTick, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { showToast } from '@ydsz/notification';
@@ -90,25 +90,25 @@ const formData = ref<JobWebhookPostDTO & { id?: string }>({
   webhookStatus: 'ACTIVE',
 });
 
-/** 事件类型选项 */
-const eventTypeOptions = [
-  { label: '任务开始', value: 'TASK_STARTED' },
-  { label: '任务成功', value: 'TASK_SUCCESS' },
-  { label: '任务失败', value: 'TASK_FAILED' },
-  { label: '任务超时', value: 'TASK_TIMEOUT' },
-  { label: 'DAG完成', value: 'DAG_COMPLETED' },
-];
+/** 事件类型选项（文案走 i18n） */
+const eventTypeOptions = computed(() => [
+  { label: t('webhook.eventType.TASK_STARTED'), value: 'TASK_STARTED' },
+  { label: t('webhook.eventType.TASK_SUCCESS'), value: 'TASK_SUCCESS' },
+  { label: t('webhook.eventType.TASK_FAILED'), value: 'TASK_FAILED' },
+  { label: t('webhook.eventType.TASK_TIMEOUT'), value: 'TASK_TIMEOUT' },
+  { label: t('webhook.eventType.DAG_COMPLETED'), value: 'DAG_COMPLETED' },
+]);
 
 /** 表单校验规则 */
-const formRules = {
-  name: [{ required: true, message: '请输入订阅名称', trigger: 'blur' }],
-  eventType: [{ required: true, message: '请选择事件类型', trigger: 'change' }],
+const formRules = computed(() => ({
+  name: [{ required: true, message: t('webhook.rule.nameRequired'), trigger: 'blur' }],
+  eventType: [{ required: true, message: t('webhook.rule.eventTypeRequired'), trigger: 'change' }],
   callbackUrl: [
-    { required: true, message: '请输入回调 URL', trigger: 'blur' },
-    { type: 'url' as const, message: '请输入有效的 URL', trigger: 'blur' },
+    { required: true, message: t('webhook.rule.urlRequired'), trigger: 'blur' },
+    { type: 'url' as const, message: t('webhook.rule.urlInvalid'), trigger: 'blur' },
   ],
-  httpMethod: [{ required: true, message: '请选择请求方法', trigger: 'change' }],
-};
+  httpMethod: [{ required: true, message: t('webhook.rule.methodRequired'), trigger: 'change' }],
+}));
 
 /** 加载订阅列表 */
 async function loadList(): Promise<void> {
@@ -117,7 +117,7 @@ async function loadList(): Promise<void> {
     const res = await listWebhooks({});
     webhookList.value = res.data ?? [];
   } catch (e) {
-    logger.warn('加载 Webhook 列表失败', e);
+    logger.warn(t('webhook.log.loadFailed'), e);
   } finally {
     loading.value = false;
   }
@@ -174,11 +174,11 @@ async function handleSubmit(): Promise<void> {
   if (editingId.value) {
     const putData: JobWebhookPutDTO = { ...payload, id: editingId.value };
     await updateWebhook(putData);
-    showToast.success('更新订阅成功');
+    showToast.success(t('webhook.updateSuccess'));
   } else {
     const postData: JobWebhookPostDTO = { ...payload };
     await createWebhook(postData);
-    showToast.success('新增订阅成功');
+    showToast.success(t('webhook.createSuccess'));
   }
   dialogVisible.value = false;
   loadList();
@@ -190,7 +190,7 @@ async function handleDelete(row: JobWebhookVO): Promise<void> {
     return;
   }
   await deleteWebhook(row.id);
-  showToast.success('删除订阅成功');
+  showToast.success(t('webhook.deleteSuccess'));
   loadList();
 }
 
@@ -200,15 +200,15 @@ async function handleTest(row: JobWebhookVO): Promise<void> {
     return;
   }
   await testWebhook(row.id);
-  showToast.success('测试请求已发送');
+  showToast.success(t('webhook.testSent'));
 }
 
 /** 状态变更 */
 function formatStatus(status?: string): { type: 'success' | 'info'; label: string } {
   if (status === 'ACTIVE') {
-    return { type: 'success', label: '已启用' };
+    return { type: 'success', label: t('common.enable') };
   }
-  return { type: 'info', label: '已禁用' };
+  return { type: 'info', label: t('common.disable') };
 }
 
 watch(() => props.jobId, loadList, { immediate: false });
@@ -219,21 +219,28 @@ onMounted(loadList);
   <div class="webhook-config-panel">
     <!-- 操作栏 -->
     <div class="mb-3 flex items-center justify-between">
-      <span class="text-sm font-medium">WebHook 事件订阅</span>
-      <YdButton size="sm" @click="handleCreate">新增订阅</YdButton>
+      <span class="text-sm font-medium">{{ t('webhook.title') }}</span>
+      <YdButton size="sm" @click="handleCreate">
+        {{ t('webhook.add') }}
+      </YdButton>
     </div>
 
     <!-- 订阅列表 -->
     <YdTable :data="webhookList" :loading="loading" border stripe size="small">
-      <YdTableColumn prop="name" label="订阅名称" min-width="140" />
-      <YdTableColumn prop="eventType" label="事件类型" width="120">
+      <YdTableColumn prop="name" :label="t('webhook.name')" min-width="140" />
+      <YdTableColumn prop="eventType" :label="t('webhook.eventTypeLabel')" width="120">
         <template #default="{ row }">
           <YdBadge variant="outline">{{ row.eventType }}</YdBadge>
         </template>
       </YdTableColumn>
-      <YdTableColumn prop="callbackUrl" label="回调 URL" min-width="200" show-overflow-tooltip />
-      <YdTableColumn prop="httpMethod" label="方法" width="80" />
-      <YdTableColumn prop="webhookStatus" label="状态" width="90">
+      <YdTableColumn
+        prop="callbackUrl"
+        :label="t('webhook.callbackUrl')"
+        min-width="200"
+        show-overflow-tooltip
+      />
+      <YdTableColumn prop="httpMethod" :label="t('webhook.method')" width="80" />
+      <YdTableColumn prop="webhookStatus" :label="t('common.status')" width="90">
         <template #default="{ row }">
           <YdBadge
             :variant="formatStatus(row.webhookStatus).type === 'success' ? 'default' : 'secondary'"
@@ -243,11 +250,17 @@ onMounted(loadList);
           </YdBadge>
         </template>
       </YdTableColumn>
-      <YdTableColumn label="操作" width="160" fixed="right">
+      <YdTableColumn :label="t('common.actions')" width="160" fixed="right">
         <template #default="{ row }">
-          <YdButton size="sm" variant="link" @click="handleTest(row)">测试</YdButton>
-          <YdButton size="sm" variant="link" @click="handleEdit(row)">编辑</YdButton>
-          <YdButton size="sm" variant="link" @click="handleDelete(row)">删除</YdButton>
+          <YdButton size="sm" variant="link" @click="handleTest(row)">
+            {{ t('webhook.test') }}
+          </YdButton>
+          <YdButton size="sm" variant="link" @click="handleEdit(row)">
+            {{ t('common.edit') }}
+          </YdButton>
+          <YdButton size="sm" variant="link" @click="handleDelete(row)">
+            {{ t('common.delete') }}
+          </YdButton>
         </template>
       </YdTableColumn>
     </YdTable>
@@ -256,15 +269,20 @@ onMounted(loadList);
     <YdDialog v-model:open="dialogVisible">
       <YdDialogContent class="sm:max-w-[560px]">
         <YdDialogHeader>
-          <YdDialogTitle>{{ editingId ? '编辑订阅' : '新增订阅' }}</YdDialogTitle>
+          <YdDialogTitle>
+            {{ editingId ? t('webhook.edit') : t('webhook.add') }}
+          </YdDialogTitle>
         </YdDialogHeader>
         <YdForm ref="formRef" :model="formData" :rules="formRules" label-width="100px">
-          <YdFormItem label="订阅名称" prop="name">
-            <YdInput v-model="formData.name" placeholder="请输入订阅名称" />
+          <YdFormItem :label="t('webhook.name')" prop="name">
+            <YdInput
+              v-model="formData.name"
+              :placeholder="t('webhook.namePlaceholder')"
+            />
           </YdFormItem>
-          <YdFormItem label="事件类型" prop="eventType">
+          <YdFormItem :label="t('webhook.eventTypeLabel')" prop="eventType">
             <YdSelectBase v-model="formData.eventType">
-              <YdSelectTriggerBase placeholder="请选择事件类型" />
+              <YdSelectTriggerBase :placeholder="t('webhook.eventTypePlaceholder')" />
               <YdSelectContentBase>
                 <YdSelectItemBase
                   v-for="item in eventTypeOptions"
@@ -276,10 +294,10 @@ onMounted(loadList);
               </YdSelectContentBase>
             </YdSelectBase>
           </YdFormItem>
-          <YdFormItem label="回调 URL" prop="callbackUrl">
+          <YdFormItem :label="t('webhook.callbackUrl')" prop="callbackUrl">
             <YdInput v-model="formData.callbackUrl" placeholder="https://example.com/webhook" />
           </YdFormItem>
-          <YdFormItem label="请求方法" prop="httpMethod">
+          <YdFormItem :label="t('webhook.httpMethod')" prop="httpMethod">
             <YdRadioGroup v-model="formData.httpMethod">
               <div class="flex items-center gap-5">
                 <div class="flex items-center gap-2">
@@ -293,13 +311,21 @@ onMounted(loadList);
               </div>
             </YdRadioGroup>
           </YdFormItem>
-          <YdFormItem label="请求头">
-            <YdTextarea v-model="formData.headers" placeholder="JSON 格式，可选" :rows="2" />
+          <YdFormItem :label="t('webhook.headers')">
+            <YdTextarea
+              v-model="formData.headers"
+              :placeholder="t('webhook.headersPlaceholder')"
+              :rows="2"
+            />
           </YdFormItem>
-          <YdFormItem label="签名密钥">
-            <YdInput v-model="formData.secret" placeholder="用于签名验证，可选" type="password" />
+          <YdFormItem :label="t('webhook.secret')">
+            <YdInput
+              v-model="formData.secret"
+              :placeholder="t('webhook.secretPlaceholder')"
+              type="password"
+            />
           </YdFormItem>
-          <YdFormItem label="状态" prop="webhookStatus">
+          <YdFormItem :label="t('common.status')" prop="webhookStatus">
             <YdSwitch
               :checked="formData.webhookStatus === 'ACTIVE'"
               @update:checked="formData.webhookStatus = $event ? 'ACTIVE' : 'INACTIVE'"
@@ -307,8 +333,10 @@ onMounted(loadList);
           </YdFormItem>
         </YdForm>
         <YdDialogFooter>
-          <YdButton variant="outline" @click="dialogVisible = false">取消</YdButton>
-          <YdButton @click="handleSubmit">确定</YdButton>
+          <YdButton variant="outline" @click="dialogVisible = false">
+            {{ t('common.cancel') }}
+          </YdButton>
+          <YdButton @click="handleSubmit">{{ t('common.confirm') }}</YdButton>
         </YdDialogFooter>
       </YdDialogContent>
     </YdDialog>

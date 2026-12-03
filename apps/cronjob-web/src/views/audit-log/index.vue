@@ -30,6 +30,7 @@ import {
   YdDescriptionsItem,
 } from '@ydsz-core/ydsz-ui';
 import { h, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import { useYDSZVxeGrid } from '#/adapter/vxe-table';
 import { page } from '#/api/auditLog';
@@ -40,6 +41,8 @@ import { createLogger } from '@ydsz-core/shared/utils';
 const logger = createLogger('cronjob-audit-log');
 
 defineOptions({ name: 'AuditLogManagement' });
+
+const { t } = useI18n();
 
 // ==================== 详情抽屉 ====================
 
@@ -58,29 +61,14 @@ function handleViewDetail(row: AuditLogVO): void {
 
 /** 操作行为中文映射 */
 function translateAction(action?: number): string {
-  const map: Record<number, string> = {
-    1: '新增',
-    2: '修改',
-    3: '删除',
-    4: '暂停',
-    5: '恢复',
-    6: '触发',
-    7: '导入',
-    8: '导出',
-  };
-  return map[action ?? 0] ?? String(action ?? '-');
+  if (action === undefined || action === null) return '-';
+  return t(`cronjobAudit.action.${action}`);
 }
 
 /** 操作模块中文映射 */
 function translateAuditType(auditType?: number): string {
-  const map: Record<number, string> = {
-    1: '任务管理',
-    2: 'DAG管理',
-    3: '告警规则',
-    4: '连接器',
-    5: '系统配置',
-  };
-  return map[auditType ?? 0] ?? String(auditType ?? '-');
+  if (auditType === undefined || auditType === null) return '-';
+  return t(`cronjobAudit.module.${auditType}`);
 }
 
 /** 执行耗时格式化 */
@@ -94,10 +82,10 @@ function formatCostTime(costTime?: number): string {
 
 const gridOptions: VxeTableGridOptions<AuditLogVO> = {
   columns: [
-    { type: 'seq', width: 50, title: '序号' },
+    { type: 'seq', width: 50, title: t('common.seq') },
     {
       field: 'auditType',
-      title: '模块',
+      title: t('cronjobAudit.moduleLabel'),
       width: 110,
       slots: {
         default: ({ row }) => {
@@ -110,7 +98,7 @@ const gridOptions: VxeTableGridOptions<AuditLogVO> = {
     },
     {
       field: 'action',
-      title: '操作行为',
+      title: t('cronjobAudit.actionLabel'),
       width: 100,
       slots: {
         default: ({ row }) => {
@@ -119,14 +107,14 @@ const gridOptions: VxeTableGridOptions<AuditLogVO> = {
         },
       },
     },
-    { field: 'content', title: '操作内容', minWidth: 200, showOverflow: true },
-    { field: 'businessNo', title: '业务流水号', width: 140 },
-    { field: 'operatorName', title: '操作人', width: 100 },
-    { field: 'ipAddress', title: 'IP 地址', width: 130 },
-    { field: 'operationTime', title: '操作时间', width: 170 },
+    { field: 'content', title: t('cronjobAudit.content'), minWidth: 200, showOverflow: true },
+    { field: 'businessNo', title: t('cronjobAudit.businessNo'), width: 140 },
+    { field: 'operatorName', title: t('cronjobAudit.operator'), width: 100 },
+    { field: 'ipAddress', title: t('cronjobAudit.ip'), width: 130 },
+    { field: 'operationTime', title: t('cronjobAudit.operationTime'), width: 170 },
     {
       field: 'costTime',
-      title: '耗时',
+      title: t('cronjobAudit.costTime'),
       width: 100,
       slots: {
         default: ({ row }) => {
@@ -137,7 +125,7 @@ const gridOptions: VxeTableGridOptions<AuditLogVO> = {
     },
     {
       field: 'actioncol',
-      title: '操作',
+      title: t('common.actions'),
       width: 80,
       fixed: 'right',
       slots: {
@@ -146,7 +134,7 @@ const gridOptions: VxeTableGridOptions<AuditLogVO> = {
           return h(
             YdButton,
             { size: 'sm', variant: 'link', onClick: () => handleViewDetail(item) },
-            () => '详情',
+            () => t('common.detail'),
           );
         },
       },
@@ -182,36 +170,35 @@ const gridOptions: VxeTableGridOptions<AuditLogVO> = {
     items: [
       {
         field: 'action',
-        title: '操作行为',
+        title: t('cronjobAudit.actionLabel'),
         itemRender: {
           name: 'YdSelectBase',
           props: {
             clearable: true,
-            options: [
-              { label: '新增', value: 1 },
-              { label: '修改', value: 2 },
-              { label: '删除', value: 3 },
-              { label: '暂停', value: 4 },
-              { label: '恢复', value: 5 },
-              { label: '触发', value: 6 },
-            ],
+            options: [1, 2, 3, 4, 5, 6].map((value) => ({
+              label: t(`cronjobAudit.action.${value}`),
+              value,
+            })),
           },
         },
       },
       {
         field: 'operatorName',
-        title: '操作人',
-        itemRender: { name: 'YdInput', props: { placeholder: '操作人姓名' } },
+        title: t('cronjobAudit.operator'),
+        itemRender: {
+          name: 'YdInput',
+          props: { placeholder: t('cronjobAudit.operatorPlaceholder') },
+        },
       },
       {
         field: 'startTime',
-        title: '时间范围',
+        title: t('cronjobAudit.timeRange'),
         itemRender: {
           name: 'YdDatePicker',
           props: {
             type: 'daterange',
-            startPlaceholder: '开始日期',
-            endPlaceholder: '结束日期',
+            startPlaceholder: t('cronjobAudit.startDate'),
+            endPlaceholder: t('cronjobAudit.endDate'),
             valueFormat: 'YYYY-MM-DD',
           },
         },
@@ -225,40 +212,40 @@ const [Grid, gridApi] = useYDSZVxeGrid({ gridOptions });
 
 <template>
   <Page auto-content-height>
-    <Grid table-title="审计日志" />
+    <Grid :table-title="t('cronjobAudit.title')" />
 
     <!-- 详情抽屉 -->
     <YdSheet v-model:open="isDetailVisible">
       <YdSheetContent side="right" class="w-[600px]">
         <YdSheetHeader>
-          <YdSheetTitle>审计日志详情</YdSheetTitle>
+          <YdSheetTitle>{{ t('cronjobAudit.detailTitle') }}</YdSheetTitle>
         </YdSheetHeader>
         <template v-if="detailRecord">
           <YdDescriptions :column="2" border size="small">
-            <YdDescriptionsItem label="模块">
+            <YdDescriptionsItem :label="t('cronjobAudit.moduleLabel')">
               <YdBadge size="sm" variant="secondary">{{
                 translateAuditType(detailRecord.auditType)
               }}</YdBadge>
             </YdDescriptionsItem>
-            <YdDescriptionsItem label="操作行为">
+            <YdDescriptionsItem :label="t('cronjobAudit.actionLabel')">
               <YdBadge size="sm">{{ translateAction(detailRecord.action) }}</YdBadge>
             </YdDescriptionsItem>
-            <YdDescriptionsItem label="操作内容" :span="2">
+            <YdDescriptionsItem :label="t('cronjobAudit.content')" :span="2">
               {{ detailRecord.content ?? '-' }}
             </YdDescriptionsItem>
-            <YdDescriptionsItem label="业务流水号">{{
+            <YdDescriptionsItem :label="t('cronjobAudit.businessNo')">{{
               detailRecord.businessNo ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="操作人">{{
+            <YdDescriptionsItem :label="t('cronjobAudit.operator')">{{
               detailRecord.operatorName ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="IP 地址">{{
+            <YdDescriptionsItem :label="t('cronjobAudit.ip')">{{
               detailRecord.ipAddress ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="操作时间">{{
+            <YdDescriptionsItem :label="t('cronjobAudit.operationTime')">{{
               detailRecord.operationTime ?? '-'
             }}</YdDescriptionsItem>
-            <YdDescriptionsItem label="执行耗时">
+            <YdDescriptionsItem :label="t('cronjobAudit.costTimeLabel')">
               {{ formatCostTime(detailRecord.costTime) }}
             </YdDescriptionsItem>
             <YdDescriptionsItem label="TraceId">{{

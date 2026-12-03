@@ -19,6 +19,7 @@ import { $t } from '@ydsz/locales';
 import type { VxeTableGridOptions } from '@ydsz/plugins/vxe-table';
 import { Page } from '@ydsz/common-ui';
 import { h, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 
 import {
   YdDrawer,
@@ -34,6 +35,8 @@ import type { AgentDefinitionVO } from '#/api/models';
 
 defineOptions({ name: 'DefinitionManagement' });
 
+const { t } = useI18n();
+
 /** 顶部按编码查询的输入与结果 */
 const queryCode = ref('');
 const queryDetail = ref<AgentDefinitionVO | null>(null);
@@ -43,18 +46,18 @@ const detail = ref<AgentDefinitionVO | null>(null);
 
 const gridOptions: VxeTableGridOptions<AgentDefinitionVO> = {
   columns: [
-    { type: 'seq', width: 50, title: '序号' },
-    { field: 'agentCode', title: 'Agent编码', width: 140 },
-    { field: 'agentName', title: 'Agent名称', width: 160 },
-    { field: 'agentType', title: '类型', width: 120 },
-    { field: 'description', title: '描述', width: 200, showOverflow: true },
-    { field: 'temperature', title: '温度', width: 80 },
+    { type: 'seq', width: 50, title: t('common.seq') },
+    { field: 'agentCode', title: t('agentDefinition.code'), width: 140 },
+    { field: 'agentName', title: t('agentDefinition.name'), width: 160 },
+    { field: 'agentType', title: t('common.type'), width: 120 },
+    { field: 'description', title: t('common.description'), width: 200, showOverflow: true },
+    { field: 'temperature', title: t('agentDefinition.temperature'), width: 80 },
     { field: 'maxTokens', title: 'MaxTokens', width: 110 },
-    { field: 'createdAt', title: '创建时间', width: 160 },
-    { field: 'updatedAt', title: '更新时间', width: 160 },
+    { field: 'createdAt', title: t('common.createTime'), width: 160 },
+    { field: 'updatedAt', title: t('agentDefinition.updatedAt'), width: 160 },
     {
       field: 'action',
-      title: '操作',
+      title: t('common.actions'),
       width: 100,
       fixed: 'right',
       slots: {
@@ -63,7 +66,7 @@ const gridOptions: VxeTableGridOptions<AgentDefinitionVO> = {
             h(
               YdButton,
               { size: 'sm', variant: 'link', onClick: () => handleView(row) },
-              () => '查看',
+              () => t('common.detail'),
             ),
           ]),
       },
@@ -84,13 +87,19 @@ const gridOptions: VxeTableGridOptions<AgentDefinitionVO> = {
     items: [
       {
         field: 'agentCode',
-        title: 'Agent编码',
-        itemRender: { name: 'YdInput', props: { placeholder: 'Agent编码' } },
+        title: t('agentDefinition.code'),
+        itemRender: {
+          name: 'YdInput',
+          props: { placeholder: t('agentDefinition.codePlaceholder') },
+        },
       },
       {
         field: 'agentName',
-        title: 'Agent名称',
-        itemRender: { name: 'YdInput', props: { placeholder: 'Agent名称' } },
+        title: t('agentDefinition.name'),
+        itemRender: {
+          name: 'YdInput',
+          props: { placeholder: t('agentDefinition.namePlaceholder') },
+        },
       },
     ],
   },
@@ -125,41 +134,83 @@ async function handleView(row: AgentDefinitionVO) {
 <template>
   <Page auto-content-height>
     <div class="mb-3 flex items-center gap-2">
-      <YdInput v-model="queryCode" placeholder="按Agent编码查询" class="w-64" />
-      <YdButton @click="handleQueryByCode">查询</YdButton>
+      <YdInput
+        v-model="queryCode"
+        :placeholder="t('agentDefinition.queryByCodePlaceholder')"
+        class="w-64"
+      />
+      <YdButton @click="handleQueryByCode">
+        {{ t('common.search') }}
+      </YdButton>
     </div>
     <YdDescriptions v-if="queryDetail" :column="3" border class="mb-3">
-      <YdDescriptionsItem label="Agent编码">{{ queryDetail.agentCode }}</YdDescriptionsItem>
-      <YdDescriptionsItem label="Agent名称">{{ queryDetail.agentName }}</YdDescriptionsItem>
-      <YdDescriptionsItem label="类型">{{ queryDetail.agentType }}</YdDescriptionsItem>
-      <YdDescriptionsItem label="温度">{{ queryDetail.temperature }}</YdDescriptionsItem>
+      <YdDescriptionsItem :label="t('agentDefinition.code')">
+        {{ queryDetail.agentCode }}
+      </YdDescriptionsItem>
+      <YdDescriptionsItem :label="t('agentDefinition.name')">
+        {{ queryDetail.agentName }}
+      </YdDescriptionsItem>
+      <YdDescriptionsItem :label="t('common.type')">
+        {{ queryDetail.agentType }}
+      </YdDescriptionsItem>
+      <YdDescriptionsItem :label="t('agentDefinition.temperature')">
+        {{ queryDetail.temperature }}
+      </YdDescriptionsItem>
       <YdDescriptionsItem label="MaxTokens">{{ queryDetail.maxTokens }}</YdDescriptionsItem>
-      <YdDescriptionsItem label="工具列表">{{ queryDetail.toolNames }}</YdDescriptionsItem>
-      <YdDescriptionsItem label="描述" :span="3">{{ queryDetail.description }}</YdDescriptionsItem>
-      <YdDescriptionsItem label="系统提示词" :span="3">
+      <YdDescriptionsItem :label="t('agentDefinition.toolNames')">
+        {{ queryDetail.toolNames }}
+      </YdDescriptionsItem>
+      <YdDescriptionsItem :label="t('common.description')" :span="3">
+        {{ queryDetail.description }}
+      </YdDescriptionsItem>
+      <YdDescriptionsItem :label="t('agentDefinition.systemPrompt')" :span="3">
         <pre class="whitespace-pre-wrap break-all">{{ queryDetail.systemPrompt }}</pre>
       </YdDescriptionsItem>
     </YdDescriptions>
-    <Grid table-title="Agent定义列表" />
-    <YdDrawer v-model:open="detailVisible" header="Agent定义详情" width="480px">
+    <Grid :table-title="t('agentDefinition.listTitle')" />
+    <YdDrawer
+      v-model:open="detailVisible"
+      :header="t('agentDefinition.detailTitle')"
+      width="480px"
+    >
       <YdDescriptions v-if="detail" :column="1" border>
-        <YdDescriptionsItem label="Agent编码">{{ detail.agentCode }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="Agent名称">{{ detail.agentName }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="类型">{{ detail.agentType }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="描述">{{ detail.description }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="系统提示词">
+        <YdDescriptionsItem :label="t('agentDefinition.code')">
+          {{ detail.agentCode }}
+        </YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('agentDefinition.name')">
+          {{ detail.agentName }}
+        </YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('common.type')">
+          {{ detail.agentType }}
+        </YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('common.description')">
+          {{ detail.description }}
+        </YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('agentDefinition.systemPrompt')">
           <pre class="whitespace-pre-wrap break-all">{{ detail.systemPrompt }}</pre>
         </YdDescriptionsItem>
-        <YdDescriptionsItem label="模型配置">
+        <YdDescriptionsItem :label="t('agentDefinition.modelConfig')">
           <pre class="whitespace-pre-wrap break-all">{{ detail.modelConfig }}</pre>
         </YdDescriptionsItem>
-        <YdDescriptionsItem label="工具列表">{{ detail.toolNames }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="温度">{{ detail.temperature }}</YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('agentDefinition.toolNames')">
+          {{ detail.toolNames }}
+        </YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('agentDefinition.temperature')">
+          {{ detail.temperature }}
+        </YdDescriptionsItem>
         <YdDescriptionsItem label="MaxTokens">{{ detail.maxTokens }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="创建人">{{ detail.createdBy }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="创建时间">{{ detail.createdAt }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="更新人">{{ detail.updatedBy }}</YdDescriptionsItem>
-        <YdDescriptionsItem label="更新时间">{{ detail.updatedAt }}</YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('common.createUser')">
+          {{ detail.createdBy }}
+        </YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('common.createTime')">
+          {{ detail.createdAt }}
+        </YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('agentDefinition.updatedBy')">
+          {{ detail.updatedBy }}
+        </YdDescriptionsItem>
+        <YdDescriptionsItem :label="t('agentDefinition.updatedAt')">
+          {{ detail.updatedAt }}
+        </YdDescriptionsItem>
       </YdDescriptions>
     </YdDrawer>
   </Page>
