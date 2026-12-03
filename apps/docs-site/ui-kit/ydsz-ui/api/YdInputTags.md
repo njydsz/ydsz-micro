@@ -8,20 +8,20 @@ Tag 列表
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `modelValue` | `string[] | undefined` | 否 | `[]` | 受控标签列表（v-model） |
-| `placeholder` | `string | undefined` | 否 | `""` | 输入框占位文本 |
-| `maxTags` | `number | undefined` | 否 | `undefined` | 最大标签数量，超出后输入框禁用 |
-| `allowDuplicates` | `boolean | undefined` | 否 | `false` | 是否允许重复标签，默认 false |
-| `disabled` | `boolean | undefined` | 否 | `false` | 是否禁用 |
-| `readonly` | `boolean | undefined` | 否 | `false` | 是否只读 |
-| `separator` | `string | undefined` | 否 | `","` | 分隔符，默认 ',' |
-| `pattern` | `RegExp | undefined` | 否 | `undefined` | 自定义校验正则，未通过时显示 invalidMessage |
-| `invalidMessage` | `string | undefined` | 否 | - | 校验失败时的提示文案 |
-| `size` | `InputTagsSize | undefined` | 否 | `"md"` | 尺寸档位 |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `modelValue` | `string[] \| undefined` | 否 | `[]` | 受控标签列表（v-model） |
+| `placeholder` | `string \| undefined` | 否 | `""` | 输入框占位文本 |
+| `maxTags` | `number \| undefined` | 否 | `undefined` | 最大标签数量，超出后输入框禁用 |
+| `allowDuplicates` | `boolean \| undefined` | 否 | `false` | 是否允许重复标签，默认 false |
+| `disabled` | `boolean \| undefined` | 否 | `false` | 是否禁用 |
+| `readonly` | `boolean \| undefined` | 否 | `false` | 是否只读 |
+| `separator` | `string \| undefined` | 否 | `","` | 分隔符，默认 ',' |
+| `pattern` | `RegExp \| undefined` | 否 | `undefined` | 自定义校验正则，未通过时显示 invalidMessage |
+| `invalidMessage` | `string \| undefined` | 否 | - | 校验失败时的提示文案 |
+| `size` | `InputTagsSize \| undefined` | 否 | `"md"` | 尺寸档位 |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
@@ -47,11 +47,11 @@ Tag 列表
 | `maxTags` | `number` | 最大标签数量，超出后输入框禁用 |
 | `allowDuplicates` | `boolean` | 是否允许重复标签，默认 false |
 | `pattern` | `RegExp` | 自定义校验正则，未通过时显示 invalidMessage |
-| `onUpdate:modelValue` | `((value: string[]) => any) | undefined` | - |
-| `onKeydown` | `((event: KeyboardEvent) => any) | undefined` | - |
-| `invalidMessage` | `string | undefined` | 校验失败时的提示文案 |
-| `onTag-add` | `((tag: string, tags: string[]) => any) | undefined` | - |
-| `onTag-remove` | `((tag: string, tags: string[]) => any) | undefined` | - |
+| `onUpdate:modelValue` | `((value: string[]) => any) \| undefined` | - |
+| `onKeydown` | `((event: KeyboardEvent) => any) \| undefined` | - |
+| `invalidMessage` | `string \| undefined` | 校验失败时的提示文案 |
+| `onTag-add` | `((tag: string, tags: string[]) => any) \| undefined` | - |
+| `onTag-remove` | `((tag: string, tags: string[]) => any) \| undefined` | - |
 | `addTag` | `(tag: string) => void` | - |
 | `clear` | `() => void` | - |
 | `focus` | `() => void` | - |

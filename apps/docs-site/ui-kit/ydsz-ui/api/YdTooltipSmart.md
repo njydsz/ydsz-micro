@@ -8,14 +8,14 @@ YdTooltipSmart 的组合封装：内部自带 YdTooltipProvider，因此调用�
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `contentClass` | `ClassType | undefined` | 否 | - | - |
+| `contentClass` | `ClassType \| undefined` | 否 | - | - |
 | `contentStyle` | `StyleValue` | 否 | - | - |
-| `delayDuration` | `number | undefined` | 否 | `0` | - |
-| `side` | `Side | undefined` | 否 | `"right"` | - |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `delayDuration` | `number \| undefined` | 否 | `0` | - |
+| `side` | `Side \| undefined` | 否 | `"right"` | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
@@ -30,8 +30,8 @@ YdTooltipSmart 的组合封装：内部自带 YdTooltipProvider，因此调用�
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { trigger?: ((props: {}) => any) | undefined; } & { default?: ((props: {}) => any) | undefined; }` | - |
+| `$slots` | `Readonly & { trigger?: ((props: {}) => any) \| undefined; } & { default?: ((props: {}) => any) \| undefined; }` | - |
 | `side` | `Side` | - |
 | `delayDuration` | `number` | - |
-| `contentClass` | `ClassType | undefined` | - |
+| `contentClass` | `ClassType \| undefined` | - |
 | `contentStyle` | `StyleValue` | - |

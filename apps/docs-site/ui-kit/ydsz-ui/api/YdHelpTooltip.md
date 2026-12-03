@@ -8,11 +8,11 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `triggerClass` | `string | undefined` | 否 | - | - |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `triggerClass` | `string \| undefined` | 否 | - | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
@@ -27,5 +27,5 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { trigger?: ((props: {}) => any) | undefined; } & { default?: ((props: {}) => any) | undefined; }` | - |
-| `triggerClass` | `string | undefined` | - |
+| `$slots` | `Readonly & { trigger?: ((props: {}) => any) \| undefined; } & { default?: ((props: {}) => any) \| undefined; }` | - |
+| `triggerClass` | `string \| undefined` | - |

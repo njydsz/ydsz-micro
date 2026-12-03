@@ -173,6 +173,36 @@ export const useNotificationStore = defineStore('notification', () => {
     activeFilter.value = type;
   }
 
+  /**
+   * 断开实时连接（v4.5：兼容 basic.vue 等调用方的登出/卸载路径）。
+   *
+   * TODO(并发重构)：待 SSE/WebSocket 重连方案落地后接入真实断开逻辑，
+   * 当前先置为未连接，保证不抛错、不残留状态。
+   */
+  function disconnect(): void {
+    connected.value = false;
+  }
+
+  /**
+   * 建立实时连接（兼容调用方命名）。
+   *
+   * TODO(并发重构)：预留入口，与 disconnect 成对；当前仅翻转连接态。
+   */
+  function connectWebSocket(): void {
+    connected.value = true;
+  }
+
+  /** 加载历史通知（兼容调用方命名，待接口集成） */
+  async function loadNotifications(): Promise<void> {
+    // TODO(并发重构)：接入通知列表接口
+  }
+
+  /** 刷新未读数（兼容调用方命名，待接口集成） */
+  async function refreshUnreadCount(): Promise<void> {
+    // TODO(并发重构)：接入未读数接口
+    recomputeTotal();
+  }
+
   /** 清空所有通知（危险操作：通常在 logout 时调用） */
   function clearAll(): void {
     items.value = [];
@@ -213,5 +243,10 @@ export const useNotificationStore = defineStore('notification', () => {
     setConnected,
     setFilter,
     setUnreadCount,
+    // v4.5：兼容并发重构期的旧调用名（basic.vue 登出/卸载/登录监听）
+    connectWebSocket,
+    disconnect,
+    loadNotifications,
+    refreshUnreadCount,
   };
 });

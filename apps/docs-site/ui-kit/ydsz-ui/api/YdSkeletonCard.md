@@ -8,15 +8,15 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `image` | `boolean | undefined` | 否 | `false` | 顶部大矩形图片占位 |
-| `avatar` | `boolean | undefined` | 否 | `false` | 标题旁小圆头像 |
-| `lines` | `number | undefined` | 否 | `3` | 文本行数 |
-| `actions` | `boolean | undefined` | 否 | `false` | 底部操作按钮 |
+| `image` | `boolean \| undefined` | 否 | `false` | 顶部大矩形图片占位 |
+| `avatar` | `boolean \| undefined` | 否 | `false` | 标题旁小圆头像 |
+| `lines` | `number \| undefined` | 否 | `3` | 文本行数 |
+| `actions` | `boolean \| undefined` | 否 | `false` | 底部操作按钮 |
 | `class` | `any` | 否 | - | 自定义类名 |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Expose

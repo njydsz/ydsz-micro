@@ -8,19 +8,19 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `class` | `ClassType | undefined` | 否 | `""` | - |
-| `horizontal` | `boolean | undefined` | 否 | `false` | - |
-| `scrollBarClass` | `ClassType | undefined` | 否 | - | - |
-| `shadow` | `boolean | undefined` | 否 | `false` | - |
-| `shadowBorder` | `boolean | undefined` | 否 | `false` | - |
-| `shadowBottom` | `boolean | undefined` | 否 | `true` | - |
-| `shadowLeft` | `boolean | undefined` | 否 | `false` | - |
-| `shadowRight` | `boolean | undefined` | 否 | `false` | - |
-| `shadowTop` | `boolean | undefined` | 否 | `true` | - |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `class` | `ClassType \| undefined` | 否 | `""` | - |
+| `horizontal` | `boolean \| undefined` | 否 | `false` | - |
+| `scrollBarClass` | `ClassType \| undefined` | 否 | - | - |
+| `shadow` | `boolean \| undefined` | 否 | `false` | - |
+| `shadowBorder` | `boolean \| undefined` | 否 | `false` | - |
+| `shadowBottom` | `boolean \| undefined` | 否 | `true` | - |
+| `shadowLeft` | `boolean \| undefined` | 否 | `false` | - |
+| `shadowRight` | `boolean \| undefined` | 否 | `false` | - |
+| `shadowTop` | `boolean \| undefined` | 否 | `true` | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Emits
@@ -39,7 +39,7 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { default?: ((props: {}) => any) | undefined; }` | - |
+| `$slots` | `Readonly & { default?: ((props: {}) => any) \| undefined; }` | - |
 | `class` | `ClassType` | - |
 | `horizontal` | `boolean` | - |
 | `shadow` | `boolean` | - |
@@ -48,5 +48,5 @@
 | `shadowLeft` | `boolean` | - |
 | `shadowRight` | `boolean` | - |
 | `shadowTop` | `boolean` | - |
-| `scrollBarClass` | `ClassType | undefined` | - |
-| `onScrollAt` | `((args_0: { bottom: boolean; left: boolean; right: boolean; top: boolean; }) => any) | undefined` | - |
+| `scrollBarClass` | `ClassType \| undefined` | - |
+| `onScrollAt` | `((args_0: { bottom: boolean; left: boolean; right: boolean; top: boolean; }) => any) \| undefined` | - |

@@ -94,7 +94,10 @@ function generateSidebar(): SidebarMulti {
       {
         text: 'UI Kit',
         collapsed: false,
-        items: [{ text: '总览', link: '/ui-kit/' }],
+        items: [
+          { text: '总览', link: '/ui-kit/' },
+          { text: '组件游乐场', link: '/ui-kit/playground' },
+        ],
       },
       {
         text: 'YDSZ Vue（无头层）',

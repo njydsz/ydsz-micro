@@ -14,11 +14,11 @@ Icon
 | `activeKey` | `string` | 是 | - | The globally active key |
 | `expandedKeys` | `string[]` | 是 | - | Currently expanded keys (for non-accordion) |
 | `accordion` | `boolean` | 是 | - | Whether accordion mode is on |
-| `accordionExpandedKey` | `string | undefined` | 否 | - | Currently expanded key in accordion mode |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `accordionExpandedKey` | `string \| undefined` | 否 | - | Currently expanded key in accordion mode |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
@@ -35,10 +35,10 @@ Icon
 |-----------|------|------|
 | `activeKey` | `string` | The globally active key |
 | `item` | `SidebarItem` | - |
-| `onSelect` | `((item: SidebarItem) => any) | undefined` | - |
-| `onExpand` | `((item: SidebarItem) => any) | undefined` | - |
+| `onSelect` | `((item: SidebarItem) => any) \| undefined` | - |
+| `onExpand` | `((item: SidebarItem) => any) \| undefined` | - |
 | `accordion` | `boolean` | Whether accordion mode is on |
 | `collapsed` | `boolean` | - |
 | `level` | `number` | - |
 | `expandedKeys` | `string[]` | Currently expanded keys (for non-accordion) |
-| `accordionExpandedKey` | `string | undefined` | Currently expanded key in accordion mode |
+| `accordionExpandedKey` | `string \| undefined` | Currently expanded key in accordion mode |

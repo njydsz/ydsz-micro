@@ -8,18 +8,18 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `dir` | `Direction | undefined` | 否 | - | The reading direction of the combobox when applicable.  If omitted, inherits globally from `ConfigProvider` or assumes LTR (left-to-right) reading mode. |
-| `modal` | `boolean | undefined` | 否 | - | The modality of the dropdown menu.  When set to `true`, interaction with outside elements will be disabled and only menu content will be visible to screen readers. |
-| `class` | `ClassType | undefined` | 否 | - | - |
-| `contentClass` | `ClassType | undefined` | 否 | - | - |
-| `contentProps` | `ContextMenuContentProps | undefined` | 否 | - | - |
-| `handlerData` | `Record<string, any> | undefined` | 否 | - | - |
-| `itemClass` | `ClassType | undefined` | 否 | - | - |
+| `dir` | `Direction \| undefined` | 否 | - | The reading direction of the combobox when applicable. If omitted, inherits globally from `ConfigProvider` or assumes LTR (left-to-right) reading mode. |
+| `modal` | `boolean \| undefined` | 否 | - | The modality of the dropdown menu. When set to `true`, interaction with outside elements will be disabled and only menu content will be visible to screen readers. |
+| `class` | `ClassType \| undefined` | 否 | - | - |
+| `contentClass` | `ClassType \| undefined` | 否 | - | - |
+| `contentProps` | `ContextMenuContentProps \| undefined` | 否 | - | - |
+| `handlerData` | `Record \| undefined` | 否 | - | - |
+| `itemClass` | `ClassType \| undefined` | 否 | - | - |
 | `menus` | `(data: any) => IContextMenuItem[]` | 是 | - | - |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Emits
@@ -38,13 +38,13 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { default?: ((props: {}) => any) | undefined; }` | - |
-| `class` | `ClassType | undefined` | - |
-| `onUpdate:open` | `((payload: boolean) => any) | undefined` | - |
-| `dir` | `Direction | undefined` | The reading direction of the combobox when applicable.  If omitted, inherits globally from `ConfigProvider` or assumes LTR (left-to-right) reading mode. |
-| `modal` | `boolean | undefined` | The modality of the dropdown menu.  When set to `true`, interaction with outside elements will be disabled and only menu content will be visible to screen readers. |
-| `contentClass` | `ClassType | undefined` | - |
-| `contentProps` | `ContextMenuContentProps | undefined` | - |
-| `handlerData` | `Record<string, any> | undefined` | - |
-| `itemClass` | `ClassType | undefined` | - |
+| `$slots` | `Readonly & { default?: ((props: {}) => any) \| undefined; }` | - |
+| `class` | `ClassType \| undefined` | - |
+| `onUpdate:open` | `((payload: boolean) => any) \| undefined` | - |
+| `dir` | `Direction \| undefined` | The reading direction of the combobox when applicable. If omitted, inherits globally from `ConfigProvider` or assumes LTR (left-to-right) reading mode. |
+| `modal` | `boolean \| undefined` | The modality of the dropdown menu. When set to `true`, interaction with outside elements will be disabled and only menu content will be visible to screen readers. |
+| `contentClass` | `ClassType \| undefined` | - |
+| `contentProps` | `ContextMenuContentProps \| undefined` | - |
+| `handlerData` | `Record \| undefined` | - |
+| `itemClass` | `ClassType \| undefined` | - |
 | `menus` | `(data: any) => IContextMenuItem[]` | - |

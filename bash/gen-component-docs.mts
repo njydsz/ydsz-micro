@@ -161,6 +161,21 @@ function extractComponentApi(checker: ReturnType<typeof createChecker>, filePath
 }
 
 /**
+ * Markdown 表格单元格净化。
+ *
+ * <p>组件描述可能携带原始 HTML（JSDoc 中的 `<ul><li>`），直接进入 md 表格会被
+ * VitePress 当作 HTML 解析并导致编译错误；同时 `|` 会破坏表格结构。
+ */
+function sanitizeCell(text: string): string {
+  const cleaned = text
+    .replaceAll('|', '\\|')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned || '-';
+}
+
+/**
  * 生成 Markdown 文档。
  */
 function generateMarkdown(api: ComponentApi): string {
@@ -183,7 +198,7 @@ function generateMarkdown(api: ComponentApi): string {
     lines.push('|------|------|------|--------|------|');
     for (const prop of api.props) {
       lines.push(
-        `| \`${prop.name}\` | \`${prop.type}\` | ${prop.required ? '是' : '否'} | ${prop.defaultValue ? `\`${prop.defaultValue}\`` : '-'} | ${prop.description || '-'} |`,
+        `| \`${prop.name}\` | \`${sanitizeCell(prop.type)}\` | ${prop.required ? '是' : '否'} | ${prop.defaultValue ? `\`${sanitizeCell(prop.defaultValue)}\`` : '-'} | ${sanitizeCell(prop.description)} |`,
       );
     }
     lines.push('');
@@ -196,7 +211,7 @@ function generateMarkdown(api: ComponentApi): string {
     lines.push('| 事件 | 参数 | 说明 |');
     lines.push('|------|------|------|');
     for (const emit of api.emits) {
-      lines.push(`| \`${emit.name}\` | \`${emit.type}\` | ${emit.description || '-'} |`);
+      lines.push(`| \`${emit.name}\` | \`${sanitizeCell(emit.type)}\` | ${sanitizeCell(emit.description)} |`);
     }
     lines.push('');
   }
@@ -208,7 +223,7 @@ function generateMarkdown(api: ComponentApi): string {
     lines.push('| 名称 | Props | 说明 |');
     lines.push('|------|-------|------|');
     for (const slot of api.slots) {
-      lines.push(`| \`${slot.name}\` | \`${slot.props}\` | ${slot.description || '-'} |`);
+      lines.push(`| \`${slot.name}\` | \`${sanitizeCell(slot.props)}\` | ${sanitizeCell(slot.description)} |`);
     }
     lines.push('');
   }
@@ -220,7 +235,7 @@ function generateMarkdown(api: ComponentApi): string {
     lines.push('| 方法/属性 | 类型 | 说明 |');
     lines.push('|-----------|------|------|');
     for (const exp of api.expose) {
-      lines.push(`| \`${exp.name}\` | \`${exp.type}\` | ${exp.description || '-'} |`);
+      lines.push(`| \`${exp.name}\` | \`${sanitizeCell(exp.type)}\` | ${sanitizeCell(exp.description)} |`);
     }
     lines.push('');
   }
@@ -249,7 +264,7 @@ function generateIndex(apis: ComponentApi[]): string {
 
   for (const api of sorted) {
     const fileName = basename(api.filePath, '.vue');
-    const desc = api.description || '-';
+    const desc = sanitizeCell(api.description);
     lines.push(`| [${api.name}](./${fileName}.md) | ${desc} |`);
   }
 

@@ -14,11 +14,6 @@ export default defineBuildConfig({
     {
       builder: 'mkdist',
       input: './src',
-      pattern: ['**/*'],
-    },
-    {
-      builder: 'mkdist',
-      input: './src',
       pattern: ['**/*.vue'],
       loaders: ['vue'],
     },
@@ -28,6 +23,13 @@ export default defineBuildConfig({
       input: './src',
       loaders: ['js'],
       pattern: ['**/*.ts'],
+    },
+    {
+      // 仅显式拷贝样式资源：旧的全量 `**/*` 会把未编译的 .vue 源码与测试产物
+      // （junit.xml 等）一并复制进 dist，导致 Node/SSR 消费时直接解析失败。
+      builder: 'mkdist',
+      input: './src',
+      pattern: ['**/*.css'],
     },
   ],
 });

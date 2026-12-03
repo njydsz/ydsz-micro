@@ -9,16 +9,16 @@
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
 | `value` | `number` | 否 | `0` | 当前进度值（0-100） |
-| `size` | `number | undefined` | 否 | `120` | SVG 画布宽度（px），高度取 size/2 |
-| `strokeWidth` | `number | undefined` | 否 | `8` | 线条宽度（px） |
-| `color` | `string | undefined` | 否 | `"rgb(var(--primary))"` | 指示器颜色 |
-| `trackColor` | `string | undefined` | 否 | `"rgba(var(--primary), 0.15)"` | 轨道颜色 |
-| `showInfo` | `boolean | undefined` | 否 | `true` | 是否在弧心下方显示百分比文本 |
+| `size` | `number \| undefined` | 否 | `120` | SVG 画布宽度（px），高度取 size/2 |
+| `strokeWidth` | `number \| undefined` | 否 | `8` | 线条宽度（px） |
+| `color` | `string \| undefined` | 否 | `"rgb(var(--primary))"` | 指示器颜色 |
+| `trackColor` | `string \| undefined` | 否 | `"rgba(var(--primary), 0.15)"` | 轨道颜色 |
+| `showInfo` | `boolean \| undefined` | 否 | `true` | 是否在弧心下方显示百分比文本 |
 | `class` | `any` | 否 | - | 自定义类名 |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Expose

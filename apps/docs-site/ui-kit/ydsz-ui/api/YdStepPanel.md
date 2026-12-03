@@ -8,11 +8,11 @@
 |------|------|------|--------|------|
 | `class` | `any` | 否 | - | 自定义类名 |
 | `name` | `string` | 是 | - | 匹配 StepItem.key |
-| `ydsz-active` | `boolean | undefined` | 否 | - | 父级注入：当前是否激活（由 YdStepper 自动写入，用户无需传入） |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `ydsz-active` | `boolean \| undefined` | 否 | - | 父级注入：当前是否激活（由 YdStepper 自动写入，用户无需传入） |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Slots
@@ -25,7 +25,7 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { default?: ((props: {}) => any) | undefined; }` | - |
+| `$slots` | `Readonly & { default?: ((props: {}) => any) \| undefined; }` | - |
 | `ydsz-active` | `boolean` | 父级注入：当前是否激活（由 YdStepper 自动写入，用户无需传入） |
 | `class` | `any` | 自定义类名 |
 | `name` | `string` | 匹配 StepItem.key |

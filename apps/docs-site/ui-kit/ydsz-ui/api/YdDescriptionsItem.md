@@ -8,15 +8,15 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `class` | `ClassValue | undefined` | 否 | - | - |
-| `label` | `string | undefined` | 否 | - | 标签文本 |
-| `span` | `number | undefined` | 否 | `1` | 横向跨越列数，默认 1 |
-| `labelClass` | `ClassValue | undefined` | 否 | - | 标签列自定义类名 |
-| `contentClass` | `ClassValue | undefined` | 否 | - | 内容列自定义类名 |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `class` | `ClassValue \| undefined` | 否 | - | - |
+| `label` | `string \| undefined` | 否 | - | 标签文本 |
+| `span` | `number \| undefined` | 否 | `1` | 横向跨越列数，默认 1 |
+| `labelClass` | `ClassValue \| undefined` | 否 | - | 标签列自定义类名 |
+| `contentClass` | `ClassValue \| undefined` | 否 | - | 内容列自定义类名 |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Slots
@@ -30,9 +30,9 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { label?: ((props: {}) => any) | undefined; } & { default?: ((props: {}) => any) | undefined; }` | - |
+| `$slots` | `Readonly & { label?: ((props: {}) => any) \| undefined; } & { default?: ((props: {}) => any) \| undefined; }` | - |
 | `span` | `number` | 横向跨越列数，默认 1 |
-| `class` | `ClassValue | undefined` | - |
-| `label` | `string | undefined` | 标签文本 |
-| `contentClass` | `ClassValue | undefined` | 内容列自定义类名 |
-| `labelClass` | `ClassValue | undefined` | 标签列自定义类名 |
+| `class` | `ClassValue \| undefined` | - |
+| `label` | `string \| undefined` | 标签文本 |
+| `contentClass` | `ClassValue \| undefined` | 内容列自定义类名 |
+| `labelClass` | `ClassValue \| undefined` | 标签列自定义类名 |

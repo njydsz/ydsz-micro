@@ -8,12 +8,12 @@ YdColumnChooser —— 表格列显隐配置面板。 <p>以 Popover 形式展�
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `columns` | `{ key: string; label: string; hideable?: boolean | undefined; }[]` | 是 | - | 完整列定义（label 用于展示，key 用于映射） |
-| `visibility` | `Record<string, boolean> | undefined` | 否 | - | 受控可见性 map（可选） |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `columns` | `{ key: string; label: string; hideable?: boolean \| undefined; }[]` | 是 | - | 完整列定义（label 用于展示，key 用于映射） |
+| `visibility` | `Record \| undefined` | 否 | - | 受控可见性 map（可选） |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
@@ -28,10 +28,10 @@ YdColumnChooser —— 表格列显隐配置面板。 <p>以 Popover 形式展�
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `onChange` | `((visibleKeys: string[]) => any) | undefined` | - |
-| `onReset` | `(() => any) | undefined` | - |
-| `columns` | `{ key: string; label: string; hideable?: boolean | undefined; }[]` | 完整列定义（label 用于展示，key 用于映射） |
-| `visibility` | `Record<string, boolean> | undefined` | 受控可见性 map（可选） |
+| `onChange` | `((visibleKeys: string[]) => any) \| undefined` | - |
+| `onReset` | `(() => any) \| undefined` | - |
+| `columns` | `{ key: string; label: string; hideable?: boolean \| undefined; }[]` | 完整列定义（label 用于展示，key 用于映射） |
+| `visibility` | `Record \| undefined` | 受控可见性 map（可选） |
 | `states` | `ColumnVisibilityState[]` | 全部列状态列表（含 label/visible/hideable） |
 | `visibleKeys` | `string[]` | 当前可见列 keys |
 | `allVisible` | `boolean` | 是否所有 hideable 列都可见 |
@@ -41,4 +41,4 @@ YdColumnChooser —— 表格列显隐配置面板。 <p>以 Popover 形式展�
 | `showAll` | `() => void` | 全选（将所有 hideable 列设为可见） |
 | `hideAll` | `() => void` | 全不选（将所有 hideable 列设为隐藏） |
 | `reset` | `() => void` | 重置为初始状态（全部可见） |
-| `apply` | `(visibility: Record<string, boolean>) => void` | 应用新的可见性 map（批量） |
+| `apply` | `(visibility: Record) => void` | 应用新的可见性 map（批量） |

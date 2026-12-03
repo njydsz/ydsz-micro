@@ -32,6 +32,11 @@
       "development": "./src/index.ts",
       "default": "./dist/index.mjs"
     },
+    "./components": {
+      "types": "./src/components/index.ts",
+      "development": "./src/components/index.ts",
+      "default": "./dist/components/index.mjs"
+    },
     "./components/*": {
       "types": "./src/components/*/index.ts",
       "development": "./src/components/*/index.ts",

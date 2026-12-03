@@ -23,6 +23,7 @@ import { onMounted, reactive, ref } from 'vue';
 
 import { showToast } from '@ydsz/notification';
 import { YdConfirm } from '@ydsz-core/popup-ui';
+import { useI18n } from 'vue-i18n';
 
 import { assignBucket, createExperiment } from '#/api/canary';
 import {
@@ -53,6 +54,8 @@ import {
 defineOptions({ name: 'CanaryManagement' });
 
 const logger = createLogger('canary-management');
+
+const { t } = useI18n();
 
 /** 实验列表数据（灰度实验暂无 list 接口，前端维护已创建记录） */
 const experimentList = ref<CanaryExperimentRow[]>([]);
@@ -102,16 +105,18 @@ function getStatusVariant(status?: string): 'default' | 'destructive' | 'outline
   return 'default';
 }
 
-/** 实验状态标签文本 */
+/** 实验状态标签文本（键映射到 canary.status.* 词条） */
 function getStatusLabel(status?: string): string {
-  const labels: Record<string, string> = {
-    RUNNING: '运行中',
-    ACTIVE: '运行中',
-    STOPPED: '已停止',
-    TERMINATED: '已停止',
-    DRAFT: '草稿',
-  };
-  return labels[(status ?? '').toUpperCase()] ?? status ?? '-';
+  const upper = (status ?? '').toUpperCase();
+  const key =
+    upper === 'ACTIVE'
+      ? 'RUNNING'
+      : upper === 'TERMINATED'
+        ? 'STOPPED'
+        : upper === 'RUNNING' || upper === 'STOPPED' || upper === 'DRAFT'
+          ? upper
+          : '';
+  return key ? t(`canary.status.${key}`) : (status ?? '-');
 }
 
 /** 灰度实验行数据结构 */
@@ -135,11 +140,11 @@ function loadExperiments(): void {
 /** 快速创建实验 */
 async function handleQuickCreate(): Promise<void> {
   if (!quickForm.experimentName.trim()) {
-    showToast.warning('请输入实验名称');
+    showToast.warning(t('canary.experimentNameRequired'));
     return;
   }
   if (!quickForm.channel.trim()) {
-    showToast.warning('请选择通道');
+    showToast.warning(t('canary.channelRequired'));
     return;
   }
   try {
@@ -160,7 +165,7 @@ async function handleQuickCreate(): Promise<void> {
       createdAt: new Date().toISOString().replace('T', ' ').slice(0, 19),
     };
     experimentList.value.unshift(newExperiment);
-    showToast.success('创建实验成功');
+    showToast.success(t('canary.createSuccess'));
     quickCreateVisible.value = false;
     resetQuickForm();
   } catch (error) {
@@ -189,11 +194,11 @@ async function handleViewBucket(row: CanaryExperimentRow): Promise<void> {
 /** 执行分桶查询 */
 async function handleAssignBucket(): Promise<void> {
   if (!bucketForm.experimentId.trim()) {
-    showToast.warning('请输入实验ID');
+    showToast.warning(t('canary.experimentIdRequired'));
     return;
   }
   if (!bucketForm.requestKey.trim()) {
-    showToast.warning('请输入请求键');
+    showToast.warning(t('canary.requestKeyRequired'));
     return;
   }
   try {
@@ -211,9 +216,13 @@ async function handleAssignBucket(): Promise<void> {
 /** 停止实验 */
 async function handleStopExperiment(row: CanaryExperimentRow): Promise<void> {
   try {
-    await YdConfirm(`确定停止实验「${row.name}」吗？停止后灰度流量将切回主版本。`, '停止确认', {
-      type: 'warning',
-    });
+    await YdConfirm(
+      t('canary.stopConfirmText', { name: row.name }),
+      t('canary.stopConfirmTitle'),
+      {
+        type: 'warning',
+      },
+    );
   } catch {
     logger.debug('用户取消停止实验操作');
     return;
@@ -223,14 +232,14 @@ async function handleStopExperiment(row: CanaryExperimentRow): Promise<void> {
   if (target) {
     target.status = 'STOPPED';
   }
-  showToast.success('实验已停止');
+  showToast.success(t('canary.stoppedSuccess'));
 }
 
 /** 编辑实验 */
 function handleEdit(row: CanaryExperimentRow): void {
   logger.info('编辑实验: id={}', row.id);
   // 合约暂无 updateExperiment 接口，预留扩展
-  showToast.info('编辑功能待后端接口支持');
+  showToast.info(t('canary.editPending'));
 }
 
 onMounted(() => {
@@ -244,8 +253,10 @@ onMounted(() => {
       <!-- 顶部快速创建 -->
       <YdCard class="mb-4">
         <YdCardContent class="flex items-center justify-between pt-6">
-          <h3 class="text-base font-medium">灰度实验管理</h3>
-          <YdButton @click="quickCreateVisible = true"> 创建实验 </YdButton>
+          <h3 class="text-base font-medium">{{ t('canary.title') }}</h3>
+          <YdButton @click="quickCreateVisible = true">
+            {{ t('canary.createExperiment') }}
+          </YdButton>
         </YdCardContent>
       </YdCard>
 
@@ -253,31 +264,38 @@ onMounted(() => {
       <YdCard>
         <YdCardContent class="pt-6">
           <YdTable :loading="loading" :data="experimentList" stripe border style="width: 100%">
-            <YdTableColumn type="index" label="序号" width="60" align="center" />
-            <YdTableColumn prop="name" label="实验名称" min-width="160" />
-            <YdTableColumn prop="channel" label="通道" width="120">
+            <YdTableColumn
+              type="index"
+              :label="t('common.seq')"
+              width="60"
+              align="center"
+            />
+            <YdTableColumn prop="name" :label="t('canary.experimentName')" min-width="160" />
+            <YdTableColumn prop="channel" :label="t('canary.channel')" width="120">
               <template #default="{ row }">
                 <YdBadge variant="secondary">{{ row.channel }}</YdBadge>
               </template>
             </YdTableColumn>
-            <YdTableColumn label="状态" width="100" align="center">
+            <YdTableColumn :label="t('common.status')" width="100" align="center">
               <template #default="{ row }">
                 <YdBadge :variant="getStatusVariant(row.status)">
                   {{ getStatusLabel(row.status) }}
                 </YdBadge>
               </template>
             </YdTableColumn>
-            <YdTableColumn label="灰度流量" width="120" align="center">
+            <YdTableColumn :label="t('canary.traffic')" width="120" align="center">
               <template #default="{ row }">
                 <span class="font-mono text-blue-600">{{ row.trafficPercentage }}%</span>
               </template>
             </YdTableColumn>
-            <YdTableColumn prop="createdAt" label="创建时间" width="180" />
-            <YdTableColumn label="操作" width="260" fixed="right" align="center">
+            <YdTableColumn prop="createdAt" :label="t('common.createTime')" width="180" />
+            <YdTableColumn :label="t('common.actions')" width="260" fixed="right" align="center">
               <template #default="{ row }">
-                <YdButton size="sm" variant="link" @click="handleEdit(row)"> 编辑 </YdButton>
+                <YdButton size="sm" variant="link" @click="handleEdit(row)">
+                  {{ t('common.edit') }}
+                </YdButton>
                 <YdButton size="sm" variant="link" @click="handleViewBucket(row)">
-                  查看分配
+                  {{ t('canary.viewAssignment') }}
                 </YdButton>
                 <YdButton
                   size="sm"
@@ -286,7 +304,7 @@ onMounted(() => {
                   :disabled="row.status === 'STOPPED'"
                   @click="handleStopExperiment(row)"
                 >
-                  停止
+                  {{ t('canary.stop') }}
                 </YdButton>
               </template>
             </YdTableColumn>
@@ -297,7 +315,7 @@ onMounted(() => {
             v-if="experimentList.length === 0 && !loading"
             class="text-muted-foreground py-12 text-center"
           >
-            暂无灰度实验，点击右上角「创建实验」按钮开始
+            {{ t('canary.emptyHint') }}
           </div>
         </YdCardContent>
       </YdCard>
@@ -306,29 +324,35 @@ onMounted(() => {
       <YdDialog v-model:open="quickCreateVisible">
         <YdDialogContent class="max-w-[520px]">
           <YdDialogHeader>
-            <YdDialogTitle>创建灰度实验</YdDialogTitle>
+            <YdDialogTitle>{{ t('canary.createExperiment') }}</YdDialogTitle>
           </YdDialogHeader>
           <YdForm :model="quickForm" label-width="100px">
-            <YdFormItem label="实验名称" required>
-              <YdInput v-model="quickForm.experimentName" placeholder="请输入实验名称" />
+            <YdFormItem :label="t('canary.experimentName')" required>
+              <YdInput
+                v-model="quickForm.experimentName"
+                :placeholder="t('canary.experimentNameRequired')"
+              />
             </YdFormItem>
-            <YdFormItem label="模板编码">
-              <YdInput v-model="quickForm.templateCode" placeholder="关联模板编码（可选）" />
+            <YdFormItem :label="t('canary.templateCode')">
+              <YdInput
+                v-model="quickForm.templateCode"
+                :placeholder="t('canary.templateCodePlaceholder')"
+              />
             </YdFormItem>
-            <YdFormItem label="通道" required>
+            <YdFormItem :label="t('canary.channel')" required>
               <YdSelectBase v-model="quickForm.channel">
                 <YdSelectTriggerBase class="w-full">
-                  <YdSelectValueBase placeholder="请选择通道" />
+                  <YdSelectValueBase :placeholder="t('canary.channelRequired')" />
                 </YdSelectTriggerBase>
                 <YdSelectContentBase>
-                  <YdSelectItemBase value="EMAIL">邮件</YdSelectItemBase>
-                  <YdSelectItemBase value="SMS">短信</YdSelectItemBase>
-                  <YdSelectItemBase value="INBOX">站内信</YdSelectItemBase>
-                  <YdSelectItemBase value="WEBHOOK">Webhook</YdSelectItemBase>
+                  <YdSelectItemBase value="EMAIL">{{ t('canary.channel.EMAIL') }}</YdSelectItemBase>
+                  <YdSelectItemBase value="SMS">{{ t('canary.channel.SMS') }}</YdSelectItemBase>
+                  <YdSelectItemBase value="INBOX">{{ t('canary.channel.INBOX') }}</YdSelectItemBase>
+                  <YdSelectItemBase value="WEBHOOK">{{ t('canary.channel.WEBHOOK') }}</YdSelectItemBase>
                 </YdSelectContentBase>
               </YdSelectBase>
             </YdFormItem>
-            <YdFormItem label="灰度比例">
+            <YdFormItem :label="t('canary.traffic')">
               <div class="flex items-center">
                 <YdNumberFieldInput
                   v-model="quickForm.canaryPercent"
@@ -340,13 +364,18 @@ onMounted(() => {
                 <span class="text-muted-foreground ml-2">%</span>
               </div>
             </YdFormItem>
-            <YdFormItem label="目标指标">
-              <YdTextarea v-model="quickForm.metricsGoal" placeholder="灰度实验目标指标（可选）" />
+            <YdFormItem :label="t('canary.metricsGoal')">
+              <YdTextarea
+                v-model="quickForm.metricsGoal"
+                :placeholder="t('canary.metricsGoalPlaceholder')"
+              />
             </YdFormItem>
           </YdForm>
           <YdDialogFooter>
-            <YdButton variant="outline" @click="quickCreateVisible = false">取消</YdButton>
-            <YdButton @click="handleQuickCreate">确认创建</YdButton>
+            <YdButton variant="outline" @click="quickCreateVisible = false">
+              {{ t('common.cancel') }}
+            </YdButton>
+            <YdButton @click="handleQuickCreate">{{ t('canary.confirmCreate') }}</YdButton>
           </YdDialogFooter>
         </YdDialogContent>
       </YdDialog>
@@ -355,23 +384,33 @@ onMounted(() => {
       <YdDialog v-model:open="bucketVisible">
         <YdDialogContent class="max-w-[520px]">
           <YdDialogHeader>
-            <YdDialogTitle>灰度分桶分配查询</YdDialogTitle>
+            <YdDialogTitle>{{ t('canary.bucketTitle') }}</YdDialogTitle>
           </YdDialogHeader>
           <YdForm :model="bucketForm" label-width="100px">
-            <YdFormItem label="实验ID">
-              <YdInput v-model="bucketForm.experimentId" placeholder="实验ID" />
+            <YdFormItem :label="t('canary.experimentId')">
+              <YdInput
+                v-model="bucketForm.experimentId"
+                :placeholder="t('canary.experimentId')"
+              />
             </YdFormItem>
-            <YdFormItem label="请求键">
-              <YdInput v-model="bucketForm.requestKey" placeholder="请求键（用户ID等）" />
+            <YdFormItem :label="t('canary.requestKey')">
+              <YdInput
+                v-model="bucketForm.requestKey"
+                :placeholder="t('canary.requestKeyPlaceholder')"
+              />
             </YdFormItem>
           </YdForm>
           <div v-if="bucketResult" class="bg-muted mt-4 rounded p-3">
-            <span class="text-muted-foreground text-sm">分配结果：</span>
+            <span class="text-muted-foreground text-sm">
+              {{ t('canary.assignmentResult') }}：
+            </span>
             <span class="ml-2 font-mono font-bold text-blue-600">{{ bucketResult }}</span>
           </div>
           <YdDialogFooter>
-            <YdButton variant="outline" @click="bucketVisible = false">关闭</YdButton>
-            <YdButton @click="handleAssignBucket">查询</YdButton>
+            <YdButton variant="outline" @click="bucketVisible = false">
+              {{ t('common.cancel') }}
+            </YdButton>
+            <YdButton @click="handleAssignBucket">{{ t('common.search') }}</YdButton>
           </YdDialogFooter>
         </YdDialogContent>
       </YdDialog>

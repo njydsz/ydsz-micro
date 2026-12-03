@@ -9,13 +9,13 @@
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
 | `class` | `any` | 否 | - | - |
-| `disabled` | `boolean | undefined` | 否 | `false` | - |
-| `modelValue` | `string | undefined` | 否 | - | - |
-| `placeholder` | `string | undefined` | 否 | - | - |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `disabled` | `boolean \| undefined` | 否 | `false` | - |
+| `modelValue` | `string \| undefined` | 否 | - | - |
+| `placeholder` | `string \| undefined` | 否 | - | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Emits
@@ -30,6 +30,6 @@
 |-----------|------|------|
 | `disabled` | `boolean` | - |
 | `class` | `any` | - |
-| `modelValue` | `string | undefined` | - |
-| `onUpdate:modelValue` | `((val: string) => any) | undefined` | - |
-| `placeholder` | `string | undefined` | - |
+| `modelValue` | `string \| undefined` | - |
+| `onUpdate:modelValue` | `((val: string) => any) \| undefined` | - |
+| `placeholder` | `string \| undefined` | - |

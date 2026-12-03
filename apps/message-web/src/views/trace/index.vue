@@ -63,30 +63,33 @@ const queryTypeOptions = [
   { label: t('trace.type.biz'), value: 'biz' },
 ];
 
-/** 轨迹节点状态映射 */
-const STEP_STATUS_MAP: Record<string, { label: string; type: string; description: string }> = {
-  RECEIVED: { label: '已接收', type: 'primary', description: '消息已接收' },
-  CHANNEL_CHECK: { label: '渠道检查', type: 'primary', description: '检查渠道可用性' },
-  ROUTE_MATCHED: { label: '路由匹配', type: 'primary', description: '匹配路由规则' },
-  CANARY_HIT: { label: '灰度命中', type: 'warning', description: '命中灰度策略' },
-  SUBSCRIPTION_CHECK: { label: '订阅检查', type: 'primary', description: '检查用户订阅状态' },
-  PREFERENCE_CHECK: { label: '偏好检查', type: 'primary', description: '检查用户偏好设置' },
-  DEDUP_CHECK: { label: '去重检查', type: 'primary', description: '检查消息是否重复' },
-  RATE_LIMIT_CHECK: { label: '限流检查', type: 'primary', description: '检查是否触发限流' },
-  TEMPLATE_LOADED: { label: '模板加载', type: 'primary', description: '加载消息模板' },
-  TEMPLATE_RENDERED: { label: '模板渲染', type: 'primary', description: '渲染消息内容' },
-  SENSITIVE_FILTERED: { label: '敏感词过滤', type: 'warning', description: '过滤敏感词' },
-  PERSISTED: { label: '已持久化', type: 'success', description: '消息已持久化到数据库' },
-  SCHEDULED: { label: '已调度', type: 'primary', description: '消息已加入发送队列' },
-  AGGREGATED: { label: '已聚合', type: 'primary', description: '消息已聚合' },
-  DISPATCH_START: { label: '开始投递', type: 'primary', description: '开始投递到渠道' },
-  DISPATCH_SUCCESS: { label: '投递成功', type: 'success', description: '消息已成功投递' },
-  FALLBACK: { label: '降级处理', type: 'warning', description: '触发降级策略' },
-  RETRY: { label: '重试', type: 'warning', description: '消息发送失败，正在重试' },
-  SEND_FAILED: { label: '发送失败', type: 'danger', description: '消息发送失败' },
-  RECEIPT_RECEIVED: { label: '回执已收', type: 'success', description: '收到渠道回执' },
-  RECALLED: { label: '已撤回', type: 'warning', description: '消息已撤回' },
-  CASCADE_SENT: { label: '级联发送', type: 'primary', description: '级联发送完成' },
+/**
+ * 轨迹节点状态 -> 步骤条配色；文案统一走 `trace.step.<状态>.{label,description}` 词条
+ * （词条源：locales/langs/{locale}/business.json）。
+ */
+const STEP_STATUS_TYPE: Record<string, string> = {
+  RECEIVED: 'primary',
+  CHANNEL_CHECK: 'primary',
+  ROUTE_MATCHED: 'primary',
+  CANARY_HIT: 'warning',
+  SUBSCRIPTION_CHECK: 'primary',
+  PREFERENCE_CHECK: 'primary',
+  DEDUP_CHECK: 'primary',
+  RATE_LIMIT_CHECK: 'primary',
+  TEMPLATE_LOADED: 'primary',
+  TEMPLATE_RENDERED: 'primary',
+  SENSITIVE_FILTERED: 'warning',
+  PERSISTED: 'success',
+  SCHEDULED: 'primary',
+  AGGREGATED: 'primary',
+  DISPATCH_START: 'primary',
+  DISPATCH_SUCCESS: 'success',
+  FALLBACK: 'warning',
+  RETRY: 'warning',
+  SEND_FAILED: 'danger',
+  RECEIPT_RECEIVED: 'success',
+  RECALLED: 'warning',
+  CASCADE_SENT: 'primary',
 };
 
 /** 当前步骤索引 */
@@ -131,7 +134,13 @@ async function handleQuery(): Promise<void> {
 
 /** 获取步骤配置 */
 function getStepConfig(step: string): { label: string; type: string; description: string } {
-  return STEP_STATUS_MAP[step] ?? { label: step, type: 'info', description: '未知状态' };
+  const type = STEP_STATUS_TYPE[step] ?? 'info';
+  const known = step in STEP_STATUS_TYPE;
+  return {
+    description: known ? t(`trace.step.${step}.description`) : t('trace.unknownStatus'),
+    label: known ? t(`trace.step.${step}.label`) : step,
+    type,
+  };
 }
 
 /** 步骤条数据（YdSteps 以数组驱动，不接受子节点） */
@@ -154,11 +163,11 @@ const stepItems = computed(() =>
     <div class="trace-container mx-auto max-w-5xl p-6">
       <!-- 查询头部 -->
       <div class="mb-6">
-        <h1 class="mb-4 text-2xl font-bold text-gray-800">消息轨迹查询</h1>
+        <h1 class="mb-4 text-2xl font-bold text-gray-800">{{ t('trace.title') }}</h1>
         <div class="flex items-center gap-3">
           <YdSelectBase v-model="queryType">
             <YdSelectTriggerBase class="w-32">
-              <YdSelectValueBase placeholder="查询类型" />
+              <YdSelectValueBase :placeholder="t('trace.queryType')" />
             </YdSelectTriggerBase>
             <YdSelectContentBase>
               <YdSelectItemBase v-for="opt in queryTypeOptions" :key="opt.value" :value="opt.value">
@@ -167,13 +176,13 @@ const stepItems = computed(() =>
             </YdSelectContentBase>
           </YdSelectBase>
           <template v-if="queryType === 'biz'">
-            <YdInput v-model="bizType" placeholder="业务类型" class="w-40" />
-            <YdInput v-model="bizId" placeholder="业务ID" class="w-64" />
+            <YdInput v-model="bizType" :placeholder="t('trace.bizType')" class="w-40" />
+            <YdInput v-model="bizId" :placeholder="t('trace.bizId')" class="w-64" />
           </template>
           <YdInput
             v-else
             v-model="queryKey"
-            :placeholder="`请输入${queryType === 'msgId' ? '消息ID' : '追踪ID'}`"
+            :placeholder="queryType === 'msgId' ? t('trace.keyword.msgId') : t('trace.keyword.traceId')"
             class="w-80"
             @keyup.enter="handleQuery"
           />
@@ -183,7 +192,9 @@ const stepItems = computed(() =>
 
       <!-- 轨迹展示 -->
       <div v-if="traceSteps.length > 0" class="rounded border bg-white p-6">
-        <h3 class="mb-4 text-base font-medium">消息轨迹（共 {{ traceSteps.length }} 个节点）</h3>
+        <h3 class="mb-4 text-base font-medium">
+          {{ t('trace.stepCount', { count: traceSteps.length }) }}
+        </h3>
         <YdSteps :current="currentStepIndex" :steps="stepItems" label-placement="vertical" />
       </div>
 
@@ -192,7 +203,7 @@ const stepItems = computed(() =>
         v-else-if="!loading"
         class="flex h-64 items-center justify-center rounded border bg-white text-gray-400"
       >
-        <p>请输入查询条件后点击查询按钮</p>
+        <p>{{ t('trace.emptyHint') }}</p>
       </div>
 
       <!-- 加载中 -->
@@ -200,7 +211,7 @@ const stepItems = computed(() =>
         v-else
         class="flex h-64 items-center justify-center rounded border bg-white text-gray-400"
       >
-        <p>正在查询轨迹数据...</p>
+        <p>{{ t('trace.loading') }}</p>
       </div>
     </div>
   </Page>

@@ -6,15 +6,15 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `class` | `string | undefined` | 否 | - | 自定义 CSS class |
-| `disabled` | `boolean | undefined` | 否 | `false` | 是否禁用 |
-| `open` | `boolean | undefined` | 否 | `false` | 是否可见（受控模式） |
-| `variant` | `ButtonVariant | undefined` | 否 | `"primary"` | 视觉变体 |
-| `size` | `ButtonSize | undefined` | 否 | `"md"` | 尺寸 |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `class` | `string \| undefined` | 否 | - | 自定义 CSS class |
+| `disabled` | `boolean \| undefined` | 否 | `false` | 是否禁用 |
+| `open` | `boolean \| undefined` | 否 | `false` | 是否可见（受控模式） |
+| `variant` | `ButtonVariant \| undefined` | 否 | `"primary"` | 视觉变体 |
+| `size` | `ButtonSize \| undefined` | 否 | `"md"` | 尺寸 |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Emits
@@ -35,12 +35,12 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { default?: ((props: {}) => any) | undefined; }` | - |
+| `$slots` | `Readonly & { default?: ((props: {}) => any) \| undefined; }` | - |
 | `disabled` | `boolean` | 是否禁用 |
 | `open` | `boolean` | 是否可见（受控模式） |
 | `size` | `ButtonSize` | 尺寸 |
 | `variant` | `ButtonVariant` | 视觉变体 |
-| `class` | `string | undefined` | 自定义 CSS class |
-| `onConfirm` | `(() => any) | undefined` | - |
-| `onCancel` | `(() => any) | undefined` | - |
-| `onUpdate:open` | `((value: boolean) => any) | undefined` | - |
+| `class` | `string \| undefined` | 自定义 CSS class |
+| `onConfirm` | `(() => any) \| undefined` | - |
+| `onCancel` | `(() => any) \| undefined` | - |
+| `onUpdate:open` | `((value: boolean) => any) \| undefined` | - |

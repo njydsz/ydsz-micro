@@ -16,11 +16,11 @@
 | `globalNextText` | `string` | 是 | - | - |
 | `globalSkipText` | `string` | 是 | - | - |
 | `globalFinishText` | `string` | 是 | - | - |
-| `zIndex` | `number | undefined` | 否 | `1010` | 面板 z-index |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `zIndex` | `number \| undefined` | 否 | `1010` | 面板 z-index |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 
 ## Emits
@@ -38,11 +38,11 @@
 |-----------|------|------|
 | `zIndex` | `number` | 面板 z-index |
 | `style` | `{ left: string; top: string; }` | 面板定位样式 |
-| `onClose` | `(() => any) | undefined` | - |
-| `onFinish` | `(() => any) | undefined` | - |
+| `onClose` | `(() => any) \| undefined` | - |
+| `onFinish` | `(() => any) \| undefined` | - |
 | `step` | `TourStep` | 当前步骤数据 |
-| `onNext` | `(() => any) | undefined` | - |
-| `onPrev` | `(() => any) | undefined` | - |
+| `onNext` | `(() => any) \| undefined` | - |
+| `onPrev` | `(() => any) \| undefined` | - |
 | `currentIndex` | `number` | 当前步骤索引（0-based） |
 | `totalSteps` | `number` | 总步骤数 |
 | `globalPrevText` | `string` | 全局按钮文字覆盖 |

@@ -8,13 +8,13 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `border` | `boolean | undefined` | 否 | `false` | - |
-| `gap` | `number | undefined` | 否 | `0` | - |
-| `size` | `"middle" | "large" | "small" | undefined` | 否 | `"middle"` | - |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `border` | `boolean \| undefined` | 否 | `false` | - |
+| `gap` | `number \| undefined` | 否 | `0` | - |
+| `size` | `"middle" \| "large" \| "small" \| undefined` | 否 | `"middle"` | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
@@ -28,7 +28,7 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { default?: ((props: {}) => any) | undefined; }` | - |
-| `size` | `"middle" | "large" | "small"` | - |
+| `$slots` | `Readonly & { default?: ((props: {}) => any) \| undefined; }` | - |
+| `size` | `"middle" \| "large" \| "small"` | - |
 | `border` | `boolean` | - |
 | `gap` | `number` | - |

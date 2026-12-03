@@ -8,12 +8,12 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `actions` | `MenuAction[] | undefined` | 否 | `[]` | 操作菜单项列表 |
-| `variant` | `"primary" | "purple" | "neutral" | undefined` | 否 | `"primary"` | 按钮变体：primary（蓝） | secondary（紫） | neutral（灰） |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `actions` | `MenuAction[] \| undefined` | 否 | `[]` | 操作菜单项列表 |
+| `variant` | `"primary" \| "purple" \| "neutral" \| undefined` | 否 | `"primary"` | 按钮变体：primary（蓝） \| secondary（紫） \| neutral（灰） |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
@@ -28,7 +28,7 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `variant` | `"primary" | "purple" | "neutral"` | 按钮变体：primary（蓝） | secondary（紫） | neutral（灰） |
+| `variant` | `"primary" \| "purple" \| "neutral"` | 按钮变体：primary（蓝） \| secondary（紫） \| neutral（灰） |
 | `actions` | `MenuAction[]` | 操作菜单项列表 |
-| `onAction` | `((key: string) => any) | undefined` | - |
-| `onToggle-theme` | `(() => any) | undefined` | - |
+| `onAction` | `((key: string) => any) \| undefined` | - |
+| `onToggle-theme` | `(() => any) \| undefined` | - |

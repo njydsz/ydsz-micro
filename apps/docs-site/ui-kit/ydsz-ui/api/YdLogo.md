@@ -6,17 +6,17 @@
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `collapsed` | `boolean | undefined` | 否 | `false` | - |
-| `fit` | `"fill" | "cover" | "contain" | "none" | "scale-down" | undefined` | 否 | `"cover"` | - |
-| `href` | `string | undefined` | 否 | `"javascript:void 0"` | - |
-| `logoSize` | `number | undefined` | 否 | `32` | - |
-| `src` | `string | undefined` | 否 | `""` | - |
+| `collapsed` | `boolean \| undefined` | 否 | `false` | - |
+| `fit` | `"fill" \| "cover" \| "contain" \| "none" \| "scale-down" \| undefined` | 否 | `"cover"` | - |
+| `href` | `string \| undefined` | 否 | `"javascript:void 0"` | - |
+| `logoSize` | `number \| undefined` | 否 | `32` | - |
+| `src` | `string \| undefined` | 否 | `""` | - |
 | `text` | `string` | 是 | - | - |
-| `theme` | `string | undefined` | 否 | `"light"` | - |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `theme` | `string \| undefined` | 否 | `"light"` | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `class` | `unknown` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
@@ -30,9 +30,9 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { text?: ((props: {}) => any) | undefined; }` | - |
+| `$slots` | `Readonly & { text?: ((props: {}) => any) \| undefined; }` | - |
 | `src` | `string` | - |
-| `fit` | `"fill" | "cover" | "contain" | "none" | "scale-down"` | - |
+| `fit` | `"fill" \| "cover" \| "contain" \| "none" \| "scale-down"` | - |
 | `theme` | `string` | - |
 | `collapsed` | `boolean` | - |
 | `href` | `string` | - |

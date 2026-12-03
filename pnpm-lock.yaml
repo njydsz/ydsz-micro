@@ -840,6 +840,9 @@ importers:
       '@antv/g6':
         specifier: ^4.8.2
         version: 4.8.25
+      '@ydsz-core/ydsz-ui':
+        specifier: workspace:*
+        version: link:../../comm/@core/ui-kit/ydsz-ui
       mermaid:
         specifier: ^10.9.0
         version: 10.9.8

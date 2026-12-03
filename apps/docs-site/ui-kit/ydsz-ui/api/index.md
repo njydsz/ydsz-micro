@@ -154,7 +154,7 @@
 | [YdCollapse](./YdCollapse.md) | - |
 | [YdCollapseItem](./YdCollapseItem.md) | 触发器 |
 | [YdColorPicker](./YdColorPicker.md) | 触发器 |
-| [YdColumnChooser](./YdColumnChooser.md) | YdColumnChooser —— 表格列显隐配置面板。 <p>以 Popover 形式展示全部可隐藏列的 checkbox 列表，提供： |
+| [YdColumnChooser](./YdColumnChooser.md) | YdColumnChooser —— 表格列显隐配置面板。 以 Popover 形式展示全部可隐藏列的 checkbox 列表，提供： |
 | [YdCommandMenu](./YdCommandMenu.md) | 搜索框 |
 | [YdConfirmDialog](./YdConfirmDialog.md) | 关闭按钮 |
 | [YdConfirmPopup](./YdConfirmPopup.md) | 箭头 |
@@ -196,8 +196,8 @@
 | [YdDialogTrigger](./YdDialogTrigger.md) | - |
 | [YdDivider](./YdDivider.md) | 水平带标签 |
 | [YdDomainFilterPanel](./YdDomainFilterPanel.md) | 头部：标题 + 计数 |
-| [YdDrawer](./YdDrawer.md) | YdDrawer —— 侧滑式抽屉面板。 <p>从屏幕边缘（上下左右）滑入的浮层面板，用于详情展示、表单编辑等「当前任务的中断 / 延续」场景。 |
-| [YdDrawerContainer](./YdDrawerContainer.md) | YdDrawerContainer —— 全局抽屉容器，承载命令式打开的多个抽屉。 <p>在应用根节点挂载一次即可： |
+| [YdDrawer](./YdDrawer.md) | YdDrawer —— 侧滑式抽屉面板。 从屏幕边缘（上下左右）滑入的浮层面板，用于详情展示、表单编辑等「当前任务的中断 / 延续」场景。 |
+| [YdDrawerContainer](./YdDrawerContainer.md) | YdDrawerContainer —— 全局抽屉容器，承载命令式打开的多个抽屉。 在应用根节点挂载一次即可： |
 | [YdDropdown](./YdDropdown.md) | 下拉菜单便利性封装 —— 配置式 options 用法。 用法一（配置式，快速声明）： |
 | [YdDropdownMenu](./YdDropdownMenu.md) | - |
 | [YdDropdownMenuCheckboxItem](./YdDropdownMenuCheckboxItem.md) | 下拉菜单的勾选菜单项：用于可切换的开关型操作。 勾选状态由 radix 以 menuitemcheckbox 语义维护，读屏会播报选中与否； |
@@ -230,7 +230,7 @@
 | [YdFormDescription](./YdFormDescription.md) | 字段说明文字：渲染为 p 并带上由 useFormField 生成的 formDescriptionId。 这个 id 是 aria-describedby 的拼图之一，组件本身不负责关联， |
 | [YdFormItem](./YdFormItem.md) | 单个字段的上下文提供者：生成唯一 id 并通过 FORM_ITEM_INJECTION_KEY 向下注入。 用 useId() 而不是自己递增计数器，是为了在 SSR 下服务端与客户端得到一致的 id， |
 | [YdFormLabel](./YdFormLabel.md) | 字段标签：自动把 for 指向本字段控件的 id，从而无需手写 for / id 配对。 peer-disabled 相关类名让标签能跟随相邻控件的禁用态变灰 —— |
-| [YdFormList](./YdFormList.md) | YdFormList —— 声明式动态字段列表容器（对标 AntD Form.List）。 <p>在 vee-validate Form 上下文中使用，通过 default 插槽暴露： |
+| [YdFormList](./YdFormList.md) | YdFormList —— 声明式动态字段列表容器（对标 AntD Form.List）。 在 vee-validate Form 上下文中使用，通过 default 插槽暴露： |
 | [YdFormMessage](./YdFormMessage.md) | 异步校验 loading 态 |
 | [YdFullScreen](./YdFullScreen.md) | 全屏切换按钮：请求进入 / 退出浏览器全屏，并在图标上反映当前状态。 挂载时会重新读取一次全屏状态（含 webkit / moz / ms 前缀）：通过 F11 等方式 |
 | [YdGlobalSearchPanel](./YdGlobalSearchPanel.md) | 搜索输入 |

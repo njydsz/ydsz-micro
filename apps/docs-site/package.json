@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@antv/g6": "^4.8.2",
+    "@ydsz-core/ydsz-ui": "workspace:*",
     "mermaid": "^10.9.0",
     "vue": "catalog:"
   },

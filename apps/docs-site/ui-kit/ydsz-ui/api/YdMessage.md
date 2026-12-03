@@ -7,17 +7,17 @@
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
 | `class` | `any` | 否 | - | - |
-| `closable` | `boolean | undefined` | 否 | `true` | - |
-| `description` | `string | undefined` | 否 | - | - |
-| `duration` | `number | undefined` | 否 | `3000` | - |
+| `closable` | `boolean \| undefined` | 否 | `true` | - |
+| `description` | `string \| undefined` | 否 | - | - |
+| `duration` | `number \| undefined` | 否 | `3000` | - |
 | `icon` | `any` | 否 | - | - |
-| `message` | `string | undefined` | 否 | - | - |
-| `showIcon` | `boolean | undefined` | 否 | `true` | - |
-| `type` | `"info" | "success" | "warning" | "error" | "loading" | undefined` | 否 | `"info"` | - |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `message` | `string \| undefined` | 否 | - | - |
+| `showIcon` | `boolean \| undefined` | 否 | `true` | - |
+| `type` | `"info" \| "success" \| "warning" \| "error" \| "loading" \| undefined` | 否 | `"info"` | - |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Emits
@@ -36,13 +36,13 @@
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly<InternalSlots> & { default?: ((props: {}) => any) | undefined; }` | - |
-| `type` | `"info" | "success" | "warning" | "error" | "loading"` | - |
+| `$slots` | `Readonly & { default?: ((props: {}) => any) \| undefined; }` | - |
+| `type` | `"info" \| "success" \| "warning" \| "error" \| "loading"` | - |
 | `showIcon` | `boolean` | - |
 | `closable` | `boolean` | - |
 | `duration` | `number` | - |
 | `class` | `any` | - |
-| `onClose` | `(() => any) | undefined` | - |
+| `onClose` | `(() => any) \| undefined` | - |
 | `icon` | `any` | - |
-| `message` | `string | undefined` | - |
-| `description` | `string | undefined` | - |
+| `message` | `string \| undefined` | - |
+| `description` | `string \| undefined` | - |

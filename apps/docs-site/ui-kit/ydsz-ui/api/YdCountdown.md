@@ -7,16 +7,16 @@
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
 | `class` | `any` | 否 | - | - |
-| `format` | `string | undefined` | 否 | `"DD:HH:mm:ss"` | 格式字符串 DD:HH:mm:ss |
-| `prefix` | `string | undefined` | 否 | - | 前缀 |
-| `suffix` | `string | undefined` | 否 | - | 后缀 |
+| `format` | `string \| undefined` | 否 | `"DD:HH:mm:ss"` | 格式字符串 DD:HH:mm:ss |
+| `prefix` | `string \| undefined` | 否 | - | 前缀 |
+| `suffix` | `string \| undefined` | 否 | - | 后缀 |
 | `target` | `number` | 是 | - | 目标时间（ms 时间戳） |
-| `autoStart` | `boolean | undefined` | 否 | `true` | 是否自动开始 |
-| `valueStyle` | `Record<string, string> | undefined` | 否 | - | 数值是否高亮 |
-| `key` | `PropertyKey | undefined` | 否 | - | - |
-| `ref` | `VNodeRef | undefined` | 否 | - | - |
-| `ref_for` | `boolean | undefined` | 否 | - | - |
-| `ref_key` | `string | undefined` | 否 | - | - |
+| `autoStart` | `boolean \| undefined` | 否 | `true` | 是否自动开始 |
+| `valueStyle` | `Record \| undefined` | 否 | - | 数值是否高亮 |
+| `key` | `PropertyKey \| undefined` | 否 | - | - |
+| `ref` | `VNodeRef \| undefined` | 否 | - | - |
+| `ref_for` | `boolean \| undefined` | 否 | - | - |
+| `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
 ## Emits
@@ -34,8 +34,8 @@
 | `autoStart` | `boolean` | 是否自动开始 |
 | `class` | `any` | - |
 | `target` | `number` | 目标时间（ms 时间戳） |
-| `onChange` | `((timeLeft: number) => any) | undefined` | - |
-| `prefix` | `string | undefined` | 前缀 |
-| `suffix` | `string | undefined` | 后缀 |
-| `valueStyle` | `Record<string, string> | undefined` | 数值是否高亮 |
-| `onFinish` | `(() => any) | undefined` | - |
+| `onChange` | `((timeLeft: number) => any) \| undefined` | - |
+| `prefix` | `string \| undefined` | 前缀 |
+| `suffix` | `string \| undefined` | 后缀 |
+| `valueStyle` | `Record \| undefined` | 数值是否高亮 |
+| `onFinish` | `(() => any) \| undefined` | - |
