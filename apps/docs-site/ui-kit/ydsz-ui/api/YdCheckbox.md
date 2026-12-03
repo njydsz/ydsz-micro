@@ -18,7 +18,7 @@
 | `asChild` | `boolean | undefined` | 否 | - | Change the default rendered element for the one passed as a child, merging their props and behavior.  Read our [Composition](https://www.radix-vue.com/guides/composition.html) guide for more details. |
 | `as` | `AsTag | Component | undefined` | 否 | - | The element or component this component should render as. Can be overwritten by `asChild`. |
 | `class` | `ClassValue | undefined` | 否 | - | - |
-| `indeterminate` | `boolean | undefined` | 否 | - | - |
+| `indeterminate` | `boolean | undefined` | 否 | - | 半选态（全选场景：「子项部分选中」）。  实现约束：radix CheckboxRoot 仅在 checked 为真值时渲染指示器，因此 未显式设置 checked/defaultChecked 时，本组件会把 indeterminate 映射为 `checked='indeterminate'` 以驱动 Minus 图标渲染；显式传入的 checked 优先，不被覆盖。 |
 | `key` | `PropertyKey | undefined` | 否 | - | - |
 | `ref` | `VNodeRef | undefined` | 否 | - | - |
 | `ref_for` | `boolean | undefined` | 否 | - | - |
@@ -49,7 +49,7 @@
 | `value` | `string | undefined` | The value given as data when submitted with a `name`. |
 | `required` | `boolean | undefined` | When `true`, indicates that the user must check the checkbox before the owning form can be submitted. |
 | `checked` | `boolean | "indeterminate" | undefined` | The controlled checked state of the checkbox. Can be binded with v-model. |
-| `indeterminate` | `boolean | undefined` | - |
+| `indeterminate` | `boolean | undefined` | 半选态（全选场景：「子项部分选中」）。  实现约束：radix CheckboxRoot 仅在 checked 为真值时渲染指示器，因此 未显式设置 checked/defaultChecked 时，本组件会把 indeterminate 映射为 `checked='indeterminate'` 以驱动 Minus 图标渲染；显式传入的 checked 优先，不被覆盖。 |
 | `defaultChecked` | `boolean | undefined` | The checked state of the checkbox when it is initially rendered. Use when you do not need to control its checked state. |
 | `name` | `string | undefined` | The name of the checkbox. Submitted with its owning form as part of a name/value pair. |
 | `id` | `string | undefined` | Id of the element |

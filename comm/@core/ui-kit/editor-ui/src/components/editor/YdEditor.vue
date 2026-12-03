@@ -130,7 +130,7 @@ const toolbarCommands: ToolbarCommand[] = [
     />
 
     <!-- ===== 预览区 ===== -->
-    <!-- eslint-disable-next-line vue/no-v-html -- 预览 HTML 已由 escapeHtml 整体转义 + 白名单渲染收敛，禁止原始注入 -->
-    <div v-if="preview && mode === 'markdown'" class="yds-editor-preview min-h-40 w-full rounded-md border border-border px-3 py-2 text-sm" data-role="editor-preview" v-html="previewHtml" />
+    <!-- 预览 HTML 已由 escapeHtml 整体转义 + 白名单渲染收敛，并经 v-safe-html 指令净化，禁止原始注入 -->
+    <div v-if="preview && mode === 'markdown'" class="yds-editor-preview min-h-40 w-full rounded-md border border-border px-3 py-2 text-sm" data-role="editor-preview" v-safe-html="previewHtml" />
   </div>
 </template>

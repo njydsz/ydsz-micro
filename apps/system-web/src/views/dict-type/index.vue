@@ -30,7 +30,7 @@ import { YdConfirm } from '@ydsz-core/popup-ui';
 import { useYDSZVxeGrid } from '#/adapter/vxe-table';
 import { emitDictChange } from '@ydsz/shared-business';
 import { page, remove } from '#/api/dict';
-import type { DictTypeVO, PageQuery } from '#/api/models';
+import type { DictPageQuery, DictTypeVO, PageQuery } from '#/api/models';
 
 import DictTypeForm from './dict-type-form.vue';
 
@@ -47,21 +47,7 @@ const abortController = new AbortController();
 /** 行类型：真实契约 DictTypeVO（字段以 models.ts 为准） */
 type DictTypeRow = DictTypeVO;
 
-/**
- * 字典类型分页过滤参数。
- *
- * <p>后端契约未单独导出该查询 DTO，这里按契约字段本地声明，与生成件解耦。
- */
-type DictPageQuery = {
-  serialVersionUID?: number;
-  /** 请求参数包装（沿用既有 vxe proxyConfig 调用形态） */
-  query?: unknown;
-  typeCode?: string;
-  typeName?: string;
-  status?: string;
-};
-
-/** 分页查询参数：本地过滤字段 + 通用分页字段（models.ts PageQuery） */
+/** 分页查询参数：契约 DictPageQuery + 通用分页字段（models.ts PageQuery） */
 type DictTypePageQueryParams = DictPageQuery & PageQuery;
 
 /** 状态是否启用（后端 status 为字符串，兼容 '1' / 'ENABLED' 两种取值） */

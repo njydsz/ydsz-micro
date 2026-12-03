@@ -9,6 +9,16 @@
 
 ---
 
+## 指定项执行记录（2026-12-01）
+
+| 项                          | 结果                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ① shadow UI 真机回归        | **脚手架就绪、断言被并发回归阻塞**。已落地 DEV 钩子（`localStorage['YDSZ_E2E_SHADOW']`，setup/micro-runtime.ts）与 `tests/e2e/specs/shadow-ui.e2e.ts`（TC-SHADOW-001/002/003：ShadowRoot 挂载、主文档样式不穿透、主题变量继承）。当前所有子应用挂载均抛 `notificationStore.disconnect is not a function`（并发会话的 notification WIP），用例按设计自动跳过并记录（3/3 skipped-pass）；子应用恢复健康后断言自动生效。 |
+| ② check:ui-text / stylelint | ui-text **已通过**（1954/134，预算 1954，并发方已同步基线）。stylelint 已清零：`AspectRatio.vue` 修复 `0px→0`；4 个 @core CSS 行尾经 `--fix` 归一（git 内容零差异，仅 EOL 元数据刷新）。                                                                                                                                                                                                                              |
+| ③ 全量 coverage             | **本机可运行**（不再 ENOENT）：271 文件中 270 通过、2713 用例中 2711 通过；剩余 2 个失败均在 `comm/@core/ui-kit/editor-ui`（并发 WIP，测试未注册 `safe-html` 指令）。阈值评估需等该包恢复。                                                                                                                                                                                                                           |
+
+---
+
 ## 实施状态（2026-12-01 首批）
 
 | 分组                   | 状态                | 说明                                                                                     |
@@ -23,13 +33,15 @@
 **未验证项（需人工/CI 环境执行）**：
 
 1. ~~微前端专项 E2E~~ →
-   **已验证（含认证注入）**：本机以固定 Chromium（chromium-1234）运行
-   `tests/e2e/specs/micro-frontend.e2e.ts` 3/3 通过。新增
+   **已验证（含认证注入，5/5）**：本机以固定 Chromium（chromium-1234）运行
+   `tests/e2e/specs/micro-frontend.e2e.ts`——TC-MK-001 注册数量、TC-MK-002 子应用路由守卫放行、TC-MK-003 沙箱诊断零残留、TC-MK-004
+   `navigateToApp` 拼接/未知应用/replace、TC-MK-005 嵌套边界拒绝。新增
    `tests/e2e/support/auth.ts` 预置 token + mock
-   `/api/auth/userinfo`、`/api/menu/routes`，使守卫放行，用例不再因未登录而软跳过。CI 使用仓库自带 playwright 浏览器版本直接跑
-   `test:e2e:smoke` 即可。附带修复：主壳未装配 `@ydsz/shared-auth`
-   共享请求客户端，登录态直连会报“requestClient not initialized”——已在
-   `setup/app.ts` 补 `setupSharedAuth('main')`。
+   `/api/auth/userinfo`、`/api/menu/routes`，使守卫放行；测试超时放宽到 90s 容忍 dev 冷启动。附带修复：主壳未装配
+   `@ydsz/shared-auth` 共享请求客户端，登录态直连会报“requestClient not
+   initialized”——已在 `setup/app.ts` 补
+   `setupSharedAuth('main')`。CI 使用仓库自带 playwright 浏览器版本直接跑
+   `test:e2e:smoke` 即可。
 2. `sandbox='shadow'` UI 真机回归：内核链路已用真实 `activateApp/deactivateApp`
    验证（`shadow-lifecycle.test.ts`
    3/3，含 snapshot 对照）；仍需在 agent-web 或 demo 子应用开启并回归 Dialog/Dropdown/Tooltip/Message。

@@ -36,25 +36,11 @@ import { useI18n } from 'vue-i18n';
 import { createLogger } from '@ydsz-core/shared/utils';
 import { showToast } from '@ydsz/notification';
 import { page } from '#/api/loginLog';
-import type { UserLoginHistoryVO } from '#/api/models';
+import type { LoginLogPageQuery, UserLoginHistoryVO } from '#/api/models';
 
 import { useYDSZVxeGrid } from '#/adapter/vxe-table';
 
 defineOptions({ name: 'LoginLogManagement' });
-
-/**
- * 登录日志分页过滤参数。
- *
- * <p>后端契约未单独导出该查询 DTO，这里按契约字段本地声明，与生成件解耦。
- */
-type LoginLogPageQuery = {
-  serialVersionUID?: number;
-  username?: string;
-  loginIp?: string;
-  status?: string;
-  startTime?: string;
-  endTime?: string;
-};
 
 /** 模块级日志器 */
 const logger = createLogger('userinfo-login-log');

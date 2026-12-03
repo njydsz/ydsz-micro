@@ -104,6 +104,7 @@
   "menu.iconCount": "{count} icons in total",
   "menu.clearSelection": "Clear Selection",
   "menu.cancel": "Cancel",
+  "menu.iconSelected": "Icon selected: {label}",
   "menu.permissionPlaceholder": "Please enter permission code",
   "dept.deptManagement": "Department Management",
   "dept.deptCode": "Department Code",

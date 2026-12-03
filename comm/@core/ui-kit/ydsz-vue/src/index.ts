@@ -21,6 +21,7 @@ export * from './Editable';
 export * from './HoverCard';
 export * from './Label';
 export * from './Menubar';
+export * from './NavigationMenu';
 export * from './Menu';
 export * from './NumberField';
 export * from './Pagination';

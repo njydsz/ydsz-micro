@@ -344,7 +344,9 @@ Playwright 关键旅程 / 截图基线）PR 必跑；`bundle` job（构建全部
 
 | 目标     | 总产出   | JS 文件数 | 单 JS chunk | 单 CSS   |
 | -------- | -------- | --------- | ----------- | -------- |
-| main-web | ≤ 1180KB | ≤ 166     | ≤ 420KB     | ≤ 13KB   |
+| main-web | ≤ 1147KB | ≤ 161     | ≤ 365KB     | ≤ 43KB   |
+
+> main 于 2026-12-02 按 `pnpm check:size --report` 同口径重新基线：壳层首屏 CSS 实测 gzip 34.4KB（Tailwind 全量工具类 + 双轨设计令牌 + typography prose 随入口同步链打包），旧阈值 13KB 源自 2026-11-06 的过时基线，上调原因已记录在 `conf/budget.config.json` 的 `$comment` 中。
 
 > 子应用阈值（maxTotalGzipKB / maxFiles / maxChunkGzipKB）：agent 1492/121/468、cronjob 1077/119/468、generator 961/95/383、literule 1268/103/468、message 1397/127/468、nextwiki 1035/99/467、system 1069/143/473、userinfo 1080/121/468、workflow 2123/124/468。长期瘦身目标统一为 `aspirationGzipKB = 384`，达标路径是持续把 max 下调并同步刷新 baseline。
 

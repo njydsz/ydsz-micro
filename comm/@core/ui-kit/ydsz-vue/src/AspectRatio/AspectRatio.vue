@@ -47,7 +47,7 @@ const aspect = computed(() => {
       :ref="forwardRef"
       :as-child="asChild"
       :as="as"
-      style="position: absolute; inset: 0px"
+      style="position: absolute; inset: 0"
       v-bind="$attrs"
     >
       <slot :aspect="aspect" />

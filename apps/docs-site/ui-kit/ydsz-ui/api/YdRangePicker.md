@@ -10,6 +10,7 @@
 |------|------|------|--------|------|
 | `class` | `string | undefined` | 否 | `undefined` | 自定义类名 |
 | `disabledDate` | `((date: Date) => boolean) | undefined` | 否 | `undefined` | 禁用日期函数 |
+| `disabled` | `boolean | undefined` | 否 | `false` | 是否禁用整个选择器（P1-10 补齐声明：模板此前引用了未声明的 disabled） |
 | `format` | `string | undefined` | 否 | `"YYYY-MM-DD"` | 日期格式化模板 |
 | `modelValue` | `readonly [Date, Date] | null | undefined` | 否 | `null` | v-model 绑定值 |
 | `placeholder` | `readonly [string, string] | undefined` | 否 | `undefined` | 占位符 [起始, 结束] |
@@ -35,6 +36,7 @@
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
 | `class` | `string` | 自定义类名 |
+| `disabled` | `boolean` | 是否禁用整个选择器（P1-10 补齐声明：模板此前引用了未声明的 disabled） |
 | `modelValue` | `readonly [Date, Date] | null` | v-model 绑定值 |
 | `placeholder` | `readonly [string, string]` | 占位符 [起始, 结束] |
 | `separator` | `string` | 分隔符 |

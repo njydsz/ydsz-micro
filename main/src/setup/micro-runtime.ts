@@ -57,12 +57,22 @@ function getRegistryMode(): 'auto' | 'remote' | 'static' {
 
 /** 子应用静态注册配置（静态模式 / 远程注册表失败回退共用） */
 function buildStaticAppConfigs() {
+  // v4.5 真机验证钩子（仅 DEV）：localStorage['YDSZ_E2E_SHADOW'] 为应用名或 '*'
+  // 时，强制对应子应用使用 shadow 沙箱档，用于浏览器端隔离回归（ADR-010）。
+  const shadowTarget =
+    import.meta.env.DEV && typeof window !== 'undefined'
+      ? window.localStorage.getItem('YDSZ_E2E_SHADOW')
+      : null;
+
   return MICRO_APPS.map((app) => ({
     name: app.name,
     entry: import.meta.env.DEV ? `//localhost:${app.devPort}` : getProdEntry(app),
     container: '#subapp-container',
     activeRule: app.activeRule,
-    sandbox: app.sandbox,
+    sandbox:
+      shadowTarget && (shadowTarget === '*' || shadowTarget === app.name)
+        ? 'shadow'
+        : (app.sandbox ?? 'snapshot'),
   }));
 }
 

@@ -248,6 +248,11 @@ jobs:
       - name: 组件文档漂移
         run: pnpm check:docs-drift
 
+      # 打包体积预算（防回潮）：逐组件行数相对 conf/bundle-baseline.json 只允许
+      # 增长 ≤10%+50 行；新增组件受优先级上限约束。
+      - name: 打包体积预算
+        run: pnpm check:bundle-budget
+
       # 性能退化判定的自检：该脚本由 performance.yml 调用，必须"基线缺失/指标名漂移就红"，
       # 但性能 job 本身是独立工作流，所以把它的不失败能力放进必跑的 PR 门禁里验证。
       - name: 性能退化门禁自检

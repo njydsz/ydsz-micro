@@ -668,6 +668,9 @@ class SchemaBuilder:
     def __init__(self):
         self.components: Dict[str, Dict[str, Any]] = OrderedDict()
         self._ref_stack: List[str] = []
+        # 历史契约快照中的 schema：当 Java 源码缺失某 DTO 时，用基线字段补齐，
+        # 避免生成空占位 interface 导致前端过滤字段丢失。
+        self.hist_schemas: Dict[str, Dict[str, Any]] = {}
 
     def convert(self, jt: JavaTypeRef, owner: Optional[JavaSource] = None) -> Dict[str, Any]:
         name = jt.simple
@@ -713,12 +716,17 @@ class SchemaBuilder:
         # 仍生成占位 interface，避免前端 TS 类型被擦除为 Record<string, unknown>。
         # 占位标记 x-placeholder=True 在 build_ts_models 中可被检测并作说明。
         if _DTO_NAME_RE.search(name) and name not in self.components:
-            self.components[name] = {
-                "type": "object",
-                "x-placeholder": True,
-                "description": f"{name}（占位：未找到 Java 源文件或内部类定义，"
-                               f"可能为内部静态类或生成器扫描遗漏）",
-            }
+            hist = self.hist_schemas.get(name)
+            if hist and hist.get("properties"):
+                # 历史快照存在完整字段：直接沿用（去除占位标记），保持契约字段不丢失
+                self.components[name] = {k: v for k, v in hist.items() if k != "x-placeholder"}
+            else:
+                self.components[name] = {
+                    "type": "object",
+                    "x-placeholder": True,
+                    "description": f"{name}（占位：未找到 Java 源文件或内部类定义，"
+                                   f"可能为内部静态类或生成器扫描遗漏）",
+                }
             return {"$ref": f"#/components/schemas/{name}"}
         # 未知 -> object
         return {"type": "object"}
@@ -1642,6 +1650,15 @@ def main():
                 continue
             # 2. 构建 schema
             builder = SchemaBuilder()
+            # 载入该服务现有契约快照作为历史回退源（须在 build_openapi/convert 之前）
+            _hist_path = os.path.join(MICRO_ROOT, "apps", app, "src", "api", "sdk", "openapi.json")
+            if os.path.isfile(_hist_path):
+                try:
+                    with open(_hist_path, encoding="utf-8") as _hf:
+                        _h = json.load(_hf)
+                    builder.hist_schemas.update((_h.get("components") or {}).get("schemas") or {})
+                except (OSError, json.JSONDecodeError):
+                    pass
             all_eps = []
             for ctrl, eps in controllers.items():
                 all_eps.extend(eps)

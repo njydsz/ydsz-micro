@@ -94,9 +94,33 @@
 | Toolbar | ✅ 已落地（2026-12-01） | 6 组件平移，import 机械映射到 ydsz-vue 内部路径，含测试 |
 | Editable | ✅ 已落地（2026-12-01） | 7 组件平移（含表单注入、自动调整），含测试 |
 | Menubar | ✅ 已落地（2026-12-01） | 17 组件 + index 平移（19 文件），含冒烟测试 |
-| NavigationMenu | ⏳ 待平移（~15 文件） | 依赖 Presence/Primitive/Collection |
+| NavigationMenu | ✅ 已落地（2026-12-01） | 12 文件平移（含 ContentImpl/utils），含冒烟测试 |
 | Combobox | ⏳ 待平移（v1.9.17 形态） | 2.x 已重构为 Listbox，建议迁移期对齐 2.x 再内化 |
-| Toast | ⏳ 待评估 | ydsz-ui 已有 Notification/Toast 组件，先做能力对照再决定是否平移 |
+| Toast | ✅ 对照完成（2026-12-01）：**不重复平移**，详见 9.1 | ydsz-ui 已有 use-toast（8 向位置/severity/分组/handle），覆盖上游主要能力 |
+
+### 9.1 Toast 能力对照（radix-vue@1.9.17 Toast vs ydsz-ui use-toast）
+
+| 能力 | 上游 Toast | ydsz-ui toast | 结论 |
+| --- | --- | --- | --- |
+| 8 方向视口 | Viewport 定位 | `ToastPosition`（types.ts） | ✅ 已覆盖 |
+| 语义类型 | 由消费者自定义 | success/info/warning/error | ✅ 等价 |
+| 分组/批量清除 | — | removeByGroup/removeByPosition/clearAll | ✅ 更强 |
+| 命令式句柄 | Close/Action | ToastHandle + addToast 返回 | ✅ 等价 |
+| 自动消失/手动关闭 | duration/dismiss | duration + removeById | ✅ 等价 |
+| 滑动关闭（swipe） | Swipe 手势族 | 无 | ⏳ 可选增强（真实需求出现再做） |
+| Hover 暂停计时 | Provider hover 状态机 | 无 | ⏳ 可选增强 |
+
+> 决策：**不平移上游 Toast 族**，避免与现有能力重复；保留 swipe / pause-on-hover
+> 作为后续按需增强点。P1-6 原语族补齐到此收口（Combobox 按 2.x 迁移窗口处理）。
+
+## 9. P2 配套（滚动更新）
+
+| 项 | 状态 |
+| --- | --- |
+| 打包体积预算（防回潮） | ✅ `check:bundle-budget`（基线比对 + 新增组件上限），已接入 CI |
+| Figma 同步链路导出 | ✅ figma-api-sync API 从 design-tokens 包入口导出 |
+| RTL 逻辑属性系统化 | 🔍 审计完成（`pnpm audit:rtl`）：74 个组件 / 182 处物理方向类待改造（diff-viewer 14 处居首）；分批改造待排期 |
+| docs-site 在线 playground | ⏳ 待排期 |
 
 > 平移规范：源码取自 `raw.githubusercontent.com/unovue/reka-ui/v1.9.17/packages/radix-vue/src/<Family>/`；
 > `@/` 别名机械映射到 ydsz-vue 内部相对路径；每文件标注平移来源与 `@ts-nocheck`；

@@ -104,6 +104,7 @@
   "menu.iconCount": "共 {count} 个图标",
   "menu.clearSelection": "清除选择",
   "menu.cancel": "取消",
+  "menu.iconSelected": "已选择图标：{label}",
   "menu.permissionPlaceholder": "请输入权限标识（如 system:menu:add）",
   "dept.deptManagement": "部门管理",
   "dept.deptCode": "部门编码",

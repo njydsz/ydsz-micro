@@ -41,8 +41,7 @@ interface KernelDebugApi {
 async function readRegisteredAppNames(page: Page): Promise<string[]> {
   return page.evaluate(() => {
     const kernel = (window as unknown as Record<string, unknown>).__MICRO_KERNEL__ as
-      | KernelDebugApi
-      | undefined;
+      KernelDebugApi | undefined;
     return kernel?.getRegisteredApps().map((app) => app.name) ?? [];
   });
 }
@@ -53,8 +52,7 @@ async function readSandboxDiagnostics(
 ): Promise<ReturnType<NonNullable<KernelDebugApi['getSandboxDiagnostics']>> | null> {
   return page.evaluate(() => {
     const kernel = (window as unknown as Record<string, unknown>).__MICRO_KERNEL__ as
-      | KernelDebugApi
-      | undefined;
+      KernelDebugApi | undefined;
     try {
       return kernel?.getSandboxDiagnostics?.() ?? null;
     } catch {
@@ -100,6 +98,8 @@ async function callNavigateToApp(
 
 test.describe('micro-kernel 运行时', () => {
   test.beforeEach(async ({ page }) => {
+    // dev 冷启动时模块图加载较慢，放宽默认 30s 测试超时
+    test.setTimeout(90_000);
     // 注入登录态：让守卫放行、shell 渲染，从而验证容器与内核装配（见 support/auth.ts）
     await mockAuthenticatedSession(page);
   });
@@ -164,9 +164,7 @@ test.describe('micro-kernel 运行时', () => {
 
     // 已注册应用：basename + subPath 正确落到 URL
     await callNavigateToApp(page, 'agent-web', '/chat');
-    await expect
-      .poll(() => page.evaluate(() => location.pathname))
-      .toBe('/ydsz-ai/chat');
+    await expect.poll(() => page.evaluate(() => location.pathname)).toBe('/ydsz-ai/chat');
     // replace 分支：history 长度不增长
     const lengthBefore = await page.evaluate(() => window.history.length);
     await callNavigateToApp(page, 'userinfo-web', '/profile', { replace: true });

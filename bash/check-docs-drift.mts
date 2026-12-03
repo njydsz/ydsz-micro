@@ -24,7 +24,7 @@ const GEN_SCRIPT = 'bash/gen-component-docs.mts';
 const DOC_DIR = 'apps/docs-site/ui-kit/ydsz-ui/api';
 
 function run(cmd, args): { status: number; stdout: string } {
-  const result = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8', shell: true });
+  const result = spawnSync(cmd, args, { cwd: ROOT, encoding: 'utf8' });
   return { status: result.status ?? 1, stdout: (result.stdout ?? '') + (result.stderr ?? '') };
 }
 

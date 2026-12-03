@@ -6,24 +6,25 @@
     "新增应用": "apps/* 兜底目标保留原理想值，新应用若未显式登记就会被判红——体积预算必须经一次显式评审。",
     "重新基线": "pnpm check:size --report > 新 targets 片段，连同瘦身说明一起提交；只允许下调，上调需在 PR 里给出原因。"
   },
-  "version": "26.11.06",
+  "version": "26.12.02",
   "gzip": true,
   "targets": [
     {
       "name": "main",
       "scope": "main",
       "appDir": "main",
-      "maxTotalGzipKB": 1180,
-      "maxChunkGzipKB": 420,
-      "maxCssGzipKB": 13,
-      "maxFiles": 166,
+      "maxTotalGzipKB": 1147,
+      "maxChunkGzipKB": 365,
+      "maxCssGzipKB": 43,
+      "maxFiles": 161,
       "baseline": {
-        "measuredAt": "2026-11-06",
-        "totalGzipKB": 1164.7,
-        "maxChunkGzipKB": 399.8,
-        "maxCssGzipKB": 10.3,
-        "jsFiles": 162
-      }
+        "measuredAt": "2026-12-02",
+        "totalGzipKB": 1061.8,
+        "maxChunkGzipKB": 331,
+        "maxCssGzipKB": 34.4,
+        "jsFiles": 140
+      },
+      "$comment": "2026-12-02 重新基线：main 壳层首屏 CSS（Tailwind 全量工具类 + 双轨设计令牌 + typography prose）实测 gzip 34.4KB；旧阈值 13KB 源自 2026-11-06 基线（10.3KB），此后组件库目录重构（67c4d995c）扩大 Tailwind content 扫描面并引入 ui-kit 引用链，属评审确认后的架构性变化。本次按 check:size --report 同口径上调 maxCssGzipKB，并在 PR 说明；总量/单 chunk 未上调。"
     },
     {
       "name": "agent-web",
