@@ -1,52 +1,30 @@
-# YdScrollbar
+# YdScrollBar
 
-带滚动边界阴影的滚动容器：在 YdScrollArea 之上叠加四边渐变阴影， 用视觉暗示「还有内容可滚」，避免用户误以为列表已经到底。
+滚动区域的滚动条：默认纵向，通过 orientation 切换横竖两套尺寸与内边距。 加 touch-none 是移动端的关键 —— 否则浏览器会把滚动条上的触摸判定为页面滚动手势，
 
-> 源文件：`comm\@core\ui-kit\ydsz-ui\src\components\scrollbar\YdScrollbar.vue`
+> 源文件：`comm\@core\ui-kit\ydsz-ui\src\components\scroll-area\YdScrollBar.vue`
 
 ## Props
 
 | 属性 | 类型 | 必填 | 默认值 | 说明 |
 |------|------|------|--------|------|
-| `class` | `ClassType \| undefined` | 否 | `""` | - |
-| `horizontal` | `boolean \| undefined` | 否 | `false` | - |
-| `scrollBarClass` | `ClassType \| undefined` | 否 | - | - |
-| `shadow` | `boolean \| undefined` | 否 | `false` | - |
-| `shadowBorder` | `boolean \| undefined` | 否 | `false` | - |
-| `shadowBottom` | `boolean \| undefined` | 否 | `true` | - |
-| `shadowLeft` | `boolean \| undefined` | 否 | `false` | - |
-| `shadowRight` | `boolean \| undefined` | 否 | `false` | - |
-| `shadowTop` | `boolean \| undefined` | 否 | `true` | - |
+| `orientation` | `"vertical" \| "horizontal" \| undefined` | 否 | `"vertical"` | The orientation of the scrollbar |
+| `forceMount` | `boolean \| undefined` | 否 | - | Used to force mounting when more control is needed. Useful when controlling animation with Vue animation libraries. |
+| `asChild` | `boolean \| undefined` | 否 | - | Change the default rendered element for the one passed as a child, merging their props and behavior. Read our [Composition](https://www.radix-vue.com/guides/composition.html) guide for more details. |
+| `as` | `AsTag \| Component \| undefined` | 否 | - | The element or component this component should render as. Can be overwritten by `asChild`. |
+| `class` | `any` | 否 | - | - |
 | `key` | `PropertyKey \| undefined` | 否 | - | - |
 | `ref` | `VNodeRef \| undefined` | 否 | - | - |
 | `ref_for` | `boolean \| undefined` | 否 | - | - |
 | `ref_key` | `string \| undefined` | 否 | - | - |
 | `style` | `unknown` | 否 | - | - |
 
-## Emits
-
-| 事件 | 参数 | 说明 |
-|------|------|------|
-| `scrollAt` | `[{ bottom: boolean; left: boolean; right: boolean; top: boolean; }]` | - |
-
-## Slots
-
-| 名称 | Props | 说明 |
-|------|-------|------|
-| `default` | `{}` | - |
-
 ## Expose
 
 | 方法/属性 | 类型 | 说明 |
 |-----------|------|------|
-| `$slots` | `Readonly & { default?: ((props: {}) => any) \| undefined; }` | - |
-| `class` | `ClassType` | - |
-| `horizontal` | `boolean` | - |
-| `shadow` | `boolean` | - |
-| `shadowBorder` | `boolean` | - |
-| `shadowBottom` | `boolean` | - |
-| `shadowLeft` | `boolean` | - |
-| `shadowRight` | `boolean` | - |
-| `shadowTop` | `boolean` | - |
-| `scrollBarClass` | `ClassType \| undefined` | - |
-| `onScrollAt` | `((args_0: { bottom: boolean; left: boolean; right: boolean; top: boolean; }) => any) \| undefined` | - |
+| `orientation` | `"vertical" \| "horizontal"` | The orientation of the scrollbar |
+| `class` | `any` | - |
+| `asChild` | `boolean \| undefined` | Change the default rendered element for the one passed as a child, merging their props and behavior. Read our [Composition](https://www.radix-vue.com/guides/composition.html) guide for more details. |
+| `as` | `AsTag \| Component \| undefined` | The element or component this component should render as. Can be overwritten by `asChild`. |
+| `forceMount` | `boolean \| undefined` | Used to force mounting when more control is needed. Useful when controlling animation with Vue animation libraries. |

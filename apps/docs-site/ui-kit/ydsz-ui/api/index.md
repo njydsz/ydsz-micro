@@ -312,8 +312,8 @@
 | [YdResizablePanelGroup](./YdResizablePanelGroup.md) | 可拖拽分栏的容器：转发 radix SplitterGroup 的 props 与 emits。 方向由 data-panel-group-direction 决定（横排 / 竖排）， |
 | [YdResult](./YdResult.md) | 图标 |
 | [YdScrollArea](./YdScrollArea.md) | 自定义滚动区域的容器：组合 Root / Viewport / Corner，并对外暴露滚动事件。 同时提供 onScroll 与 viewportProps 两个入口： |
-| [YdScrollbar](./YdScrollbar.md) | 带滚动边界阴影的滚动容器：在 YdScrollArea 之上叠加四边渐变阴影， 用视觉暗示「还有内容可滚」，避免用户误以为列表已经到底。 |
 | [YdScrollBar](./YdScrollBar.md) | 滚动区域的滚动条：默认纵向，通过 orientation 切换横竖两套尺寸与内边距。 加 touch-none 是移动端的关键 —— 否则浏览器会把滚动条上的触摸判定为页面滚动手势， |
+| [YdScrollShadow](./YdScrollShadow.md) | 带滚动边界阴影的滚动容器：在 YdScrollArea 之上叠加四边渐变阴影， 用视觉暗示「还有内容可滚」，避免用户误以为列表已经到底。 |
 | [YdSegmented](./YdSegmented.md) | - |
 | [YdSelect](./YdSelect.md) | - |
 | [YdSelectContent](./YdSelectContent.md) | 选择器的下拉面板：经 Portal 挂到 body，默认 position=popper。 用 popper 而非 item-aligned，是因为面板需要相对触发器定位并可翻转避让； |

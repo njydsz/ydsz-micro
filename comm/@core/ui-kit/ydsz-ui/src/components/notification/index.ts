@@ -29,7 +29,11 @@
 
 export { default as YdNotification } from './YdNotification.vue';
 export { default as YdNotificationContainer } from './YdNotificationContainer.vue';
-export { configureNotification, messages, useNotification } from './use-notification';
+export {
+  configureNotification,
+  messages as notificationMessages,
+  useNotification,
+} from './use-notification';
 
 export type {
   NotificationConfig,

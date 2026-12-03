@@ -161,7 +161,8 @@ catalog:
   vue-tsc: ^3.0.7
   # 组件 API 文档生成器（gen-component-docs）从正则解析升级为 SFC 类型元数据解析
   "vue-component-meta": ^2.2.12
-  vue-sfc-transformer: ^0.3.0
+  # mkdist 的 Vue SFC loader：缺失时回退为不转译 TS 的 fallback（dist 产物含 TS）
+  "vue-sfc-transformer": ^0.1.4
   vxe-pc-ui: ^4.7.12
   vxe-table: ^4.14.4
   watermark-js-plus: ^1.6.2

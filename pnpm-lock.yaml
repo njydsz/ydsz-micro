@@ -436,8 +436,8 @@ catalogs:
       specifier: ^4.5.1
       version: 4.6.4
     vue-sfc-transformer:
-      specifier: ^0.3.0
-      version: 0.3.0
+      specifier: ^0.1.4
+      version: 0.1.17
     vue-tippy:
       specifier: ^6.7.1
       version: 6.7.1
@@ -615,7 +615,7 @@ importers:
         version: 5.9.3
       unbuild:
         specifier: 'catalog:'
-        version: 3.6.1(sass@1.102.0)(typescript@5.9.3)(vue-sfc-transformer@0.3.0(@volar/typescript@2.4.28)(@vue/compiler-core@3.5.40)(@vue/language-core@3.3.13)(esbuild@0.25.3)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3)))(vue-tsc@3.3.11(typescript@5.9.3))(vue@3.5.40(typescript@5.9.3))
+        version: 3.6.1(sass@1.102.0)(typescript@5.9.3)(vue-sfc-transformer@0.1.17(@vue/compiler-core@3.5.40)(esbuild@0.25.3)(vue@3.5.40(typescript@5.9.3)))(vue-tsc@3.3.11(typescript@5.9.3))(vue@3.5.40(typescript@5.9.3))
       unplugin-vue-components:
         specifier: ^28.8.0
         version: 28.8.0(@babel/parser@7.29.8)(@nuxt/kit@3.21.10(magicast@0.5.4))(vue@3.5.40(typescript@5.9.3))
@@ -636,7 +636,7 @@ importers:
         version: 2.2.12(typescript@5.9.3)
       vue-sfc-transformer:
         specifier: 'catalog:'
-        version: 0.3.0(@volar/typescript@2.4.28)(@vue/compiler-core@3.5.40)(@vue/language-core@3.3.13)(esbuild@0.25.3)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3))
+        version: 0.1.17(@vue/compiler-core@3.5.40)(esbuild@0.25.3)(vue@3.5.40(typescript@5.9.3))
       vue-tsc:
         specifier: 'catalog:'
         version: 3.3.11(typescript@5.9.3)
@@ -6579,9 +6579,6 @@ packages:
 
   '@vue/language-core@3.3.11':
     resolution: {integrity: sha512-QJmpliwAVpC/OxubIByPAhNzsQPRc8/gxlN2qnVzVfIMjMDz/9RnXRFoetjz5yEgXVXyp4LqhXq3V53PjmNzFw==}
-
-  '@vue/language-core@3.3.13':
-    resolution: {integrity: sha512-axA0Xemn5LuUKuKWob0/kVq7xQ2mJJM6VqA9Exvt35nM9yRC31goWVve/G/Zb2ZCLsXC8FHYjjfXlnshknSCew==}
 
   '@vue/reactivity@3.5.40':
     resolution: {integrity: sha512-B7ot9UlUZOi1zbq61/LvE88ZLTV8IlajTdiZTAEiDQgrnIMIZoPr9kGw0Zw46ObW62O9+H/Be3kMbfb7kYPQZA==}
@@ -13822,28 +13819,13 @@ packages:
     peerDependencies:
       vue: ^3.5.17
 
-  vue-sfc-transformer@0.3.0:
-    resolution: {integrity: sha512-WdpctRqmwbePyfHFK/vZgyiUWkDDdN/0V7s5KFCX8DAEwCQI+XKudNgoJbGfDvVxLrWtvV9D6H7kvMkZeYGAhg==}
+  vue-sfc-transformer@0.1.17:
+    resolution: {integrity: sha512-0mpkDTWm1ybtp/Mp3vhrXP4r8yxcGF+quxGyJfrHDl2tl5naQjK3xkIGaVR5BtR5KG1LWJbdCrqn7I6f460j9A==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
-      '@volar/typescript': ^2.4.0
       '@vue/compiler-core': ^3.5.13
-      '@vue/language-core': ^3.0.0
       esbuild: 0.25.3
-      rolldown: '>=1.0.0-beta.0'
-      typescript: '>=5.0.0'
       vue: ^3.5.17
-    peerDependenciesMeta:
-      '@volar/typescript':
-        optional: true
-      '@vue/language-core':
-        optional: true
-      esbuild:
-        optional: true
-      rolldown:
-        optional: true
-      typescript:
-        optional: true
 
   vue-tippy@6.7.1:
     resolution: {integrity: sha512-gdHbBV5/Vc8gH87hQHLA7TN1K4BlLco3MAPrTb70ZYGXxx+55rAU4a4mt0fIoP+gB3etu1khUZ6c29Br1n0CiA==}
@@ -18910,17 +18892,6 @@ snapshots:
       path-browserify: 1.0.1
       picomatch: 4.0.5
 
-  '@vue/language-core@3.3.13':
-    dependencies:
-      '@volar/language-core': 2.4.28
-      '@vue/compiler-dom': 3.5.40
-      '@vue/shared': 3.5.40
-      alien-signals: 3.2.1
-      muggle-string: 0.4.1
-      path-browserify: 1.0.1
-      picomatch: 4.0.5
-    optional: true
-
   '@vue/reactivity@3.5.40':
     dependencies:
       '@vue/shared': 3.5.40
@@ -23748,7 +23719,7 @@ snapshots:
       typescript: 5.9.3
       vue-tsc: 2.2.10(typescript@5.9.3)
 
-  mkdist@2.4.1(sass@1.102.0)(typescript@5.9.3)(vue-sfc-transformer@0.3.0(@volar/typescript@2.4.28)(@vue/compiler-core@3.5.40)(@vue/language-core@3.3.13)(esbuild@0.25.3)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3)))(vue-tsc@3.3.11(typescript@5.9.3))(vue@3.5.40(typescript@5.9.3)):
+  mkdist@2.4.1(sass@1.102.0)(typescript@5.9.3)(vue-sfc-transformer@0.1.17(@vue/compiler-core@3.5.40)(esbuild@0.25.3)(vue@3.5.40(typescript@5.9.3)))(vue-tsc@3.3.11(typescript@5.9.3))(vue@3.5.40(typescript@5.9.3)):
     dependencies:
       autoprefixer: 10.5.4(postcss@8.5.25)
       citty: 0.1.6
@@ -23767,7 +23738,7 @@ snapshots:
       sass: 1.102.0
       typescript: 5.9.3
       vue: 3.5.40(typescript@5.9.3)
-      vue-sfc-transformer: 0.3.0(@volar/typescript@2.4.28)(@vue/compiler-core@3.5.40)(@vue/language-core@3.3.13)(esbuild@0.25.3)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3))
+      vue-sfc-transformer: 0.1.17(@vue/compiler-core@3.5.40)(esbuild@0.25.3)(vue@3.5.40(typescript@5.9.3))
       vue-tsc: 3.3.11(typescript@5.9.3)
 
   ml-array-max@1.2.4:
@@ -26550,7 +26521,7 @@ snapshots:
       - supports-color
       - vue-tsc
 
-  unbuild@3.6.1(sass@1.102.0)(typescript@5.9.3)(vue-sfc-transformer@0.3.0(@volar/typescript@2.4.28)(@vue/compiler-core@3.5.40)(@vue/language-core@3.3.13)(esbuild@0.25.3)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3)))(vue-tsc@3.3.11(typescript@5.9.3))(vue@3.5.40(typescript@5.9.3)):
+  unbuild@3.6.1(sass@1.102.0)(typescript@5.9.3)(vue-sfc-transformer@0.1.17(@vue/compiler-core@3.5.40)(esbuild@0.25.3)(vue@3.5.40(typescript@5.9.3)))(vue-tsc@3.3.11(typescript@5.9.3))(vue@3.5.40(typescript@5.9.3)):
     dependencies:
       '@rollup/plugin-alias': 5.1.1(rollup@4.62.4)
       '@rollup/plugin-commonjs': 28.0.9(rollup@4.62.4)
@@ -26566,7 +26537,7 @@ snapshots:
       hookable: 5.5.3
       jiti: 2.7.0
       magic-string: 0.30.21
-      mkdist: 2.4.1(sass@1.102.0)(typescript@5.9.3)(vue-sfc-transformer@0.3.0(@volar/typescript@2.4.28)(@vue/compiler-core@3.5.40)(@vue/language-core@3.3.13)(esbuild@0.25.3)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3)))(vue-tsc@3.3.11(typescript@5.9.3))(vue@3.5.40(typescript@5.9.3))
+      mkdist: 2.4.1(sass@1.102.0)(typescript@5.9.3)(vue-sfc-transformer@0.1.17(@vue/compiler-core@3.5.40)(esbuild@0.25.3)(vue@3.5.40(typescript@5.9.3)))(vue-tsc@3.3.11(typescript@5.9.3))(vue@3.5.40(typescript@5.9.3))
       mlly: 1.8.2
       pathe: 2.0.3
       pkg-types: 2.3.1
@@ -27357,16 +27328,12 @@ snapshots:
       '@vue/devtools-api': 6.6.4
       vue: 3.5.40(typescript@5.9.3)
 
-  vue-sfc-transformer@0.3.0(@volar/typescript@2.4.28)(@vue/compiler-core@3.5.40)(@vue/language-core@3.3.13)(esbuild@0.25.3)(typescript@5.9.3)(vue@3.5.40(typescript@5.9.3)):
+  vue-sfc-transformer@0.1.17(@vue/compiler-core@3.5.40)(esbuild@0.25.3)(vue@3.5.40(typescript@5.9.3)):
     dependencies:
+      '@babel/parser': 7.29.8
       '@vue/compiler-core': 3.5.40
-      tinyglobby: 0.2.17
-      vue: 3.5.40(typescript@5.9.3)
-    optionalDependencies:
-      '@volar/typescript': 2.4.28
-      '@vue/language-core': 3.3.13
       esbuild: 0.25.3
-      typescript: 5.9.3
+      vue: 3.5.40(typescript@5.9.3)
 
   vue-tippy@6.7.1(vue@3.5.40(typescript@5.9.3)):
     dependencies:

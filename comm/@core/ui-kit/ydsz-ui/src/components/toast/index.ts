@@ -30,7 +30,7 @@
 
 export { default as YdToast } from './YdToast.vue';
 export { default as YdToastContainer } from './YdToastContainer.vue';
-export { configureToast, messages, useToast } from './use-toast';
+export { configureToast, messages as toastMessages, useToast } from './use-toast';
 export type {
   ToastConfig,
   ToastHandle,

@@ -165,6 +165,7 @@
     "@vitest/coverage-v8": "catalog:",
     "@vue/test-utils": "catalog:",
     "vue-component-meta": "catalog:",
+    "vue-sfc-transformer": "catalog:",
     "@ydsz/eslint-config": "workspace:*",
     "@ydsz/prettier-config": "workspace:*",
     "@ydsz/stylelint-config": "workspace:*",

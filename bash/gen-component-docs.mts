@@ -305,6 +305,28 @@ async function main() {
 
   console.log(`✅ 提取了 ${apis.length} 个组件的 API 信息（失败 ${failures}，跳过已知不可解析 ${skipped}）`);
 
+  // 文件名冲突检测：Windows/macOS 文件系统大小写不敏感，仅大小写不同的
+  // 组件（如 YdScrollBar.vue / YdScrollbar.vue）会互相覆盖导致死链。
+  const byLowerCase = new Map<string, string>();
+  const conflicts: Array<[string, string]> = [];
+  for (const api of apis) {
+    const fileName = basename(api.filePath, '.vue').toLowerCase();
+    const existing = byLowerCase.get(fileName);
+    if (existing && existing !== basename(api.filePath, '.vue')) {
+      conflicts.push([existing, basename(api.filePath, '.vue')]);
+    } else {
+      byLowerCase.set(fileName, basename(api.filePath, '.vue'));
+    }
+  }
+  if (conflicts.length > 0) {
+    console.error(
+      `❌ 检测到 ${conflicts.length} 组仅大小写不同的组件文件名（会导致产物互相覆盖）：\n${conflicts
+        .map(([a, b]) => `  - ${a} ↔ ${b}`)
+        .join('\n')}\n👉 请为重名组件改名（建议语义化区分），再重新生成文档。`,
+    );
+    process.exit(1);
+  }
+
   // 创建输出目录并清理陈旧 *.md（只删本目录直属 md，避免历次生成残留造成文档漂移）
   await mkdir(OUTPUT_DIR, { recursive: true });
   for (const entry of await readdir(OUTPUT_DIR)) {
